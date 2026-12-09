@@ -1,0 +1,2466 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Survei Kebutuhan Pemustaka</title>
+    
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Chart.js untuk Visualisasi Data -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        heading: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065f46',
+                            900: '#064e3b',
+                        },
+                        ocean: {
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Kustomisasi scrollbar & print layout */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Animasi transisi halus */
+        .tab-content {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Gaya saat dicetak (Print Laporan) */
+        @media print {
+            body {
+                background: white !important;
+                color: black !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            .shadow-sm, .shadow-md, .shadow-lg {
+                box-shadow: none !important;
+                border: 1px solid #e2e8f0 !important;
+            }
+            canvas {
+                max-width: 100% !important;
+                height: auto !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- HEADER & IDENTITAS PERPUSTAKAAN -->
+    <header class="bg-gradient-to-r from-ocean-900 via-ocean-800 to-brand-800 text-white shadow-lg no-print">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div class="flex items-start sm:items-center gap-4">
+                    <div id="headerLogoBox" class="bg-white/15 backdrop-blur-sm p-3.5 rounded-2xl border border-white/20 shrink-0 w-16 h-16 flex items-center justify-center overflow-hidden">
+                        <i id="headerDefaultIcon" class="fa-solid fa-book-open-reader text-3xl text-emerald-300"></i>
+                        <img id="headerCustomLogo" src="" alt="Logo Perpustakaan" class="hidden w-full h-full object-contain rounded-lg">
+                    </div>
+                    <div>
+                        <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 mb-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                            Sistem Layanan Informasi & Pengembangan Koleksi
+                        </div>
+                        <h1 class="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                            Survei Kebutuhan Pemustaka
+                        </h1>
+                        <p id="headerLibName" class="text-emerald-200 font-semibold text-base sm:text-lg mt-0.5">
+                            Perpustakaan MAN Tana Toraja
+                        </p>
+                        <p id="headerLibAddress" class="text-slate-300 text-xs sm:text-sm mt-0.5">
+                            Jl. Poros Makale - Rantepao, Kab. Tana Toraja, Sulawesi Selatan
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Tombol Akses Mode Admin (Tampil Saat Mode Pemustaka) -->
+                <div id="patronHeaderAction" class="flex items-center gap-2.5 self-start md:self-center">
+                    <span id="cloudSyncBadge" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-xs font-medium" title="Terhubung ke Google Spreadsheet">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <span class="hidden sm:inline">Cloud Aktif</span>
+                    </span>
+                    <button type="button" onclick="openLoginModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 text-white text-xs sm:text-sm font-semibold transition shadow-sm">
+                        <i class="fa-solid fa-lock text-emerald-300"></i>
+                        <span>Login Admin</span>
+                    </button>
+                </div>
+
+                <!-- Badge Info Responden & Tombol Keluar (Hanya Tampil Saat Mode Admin) -->
+                <div id="adminHeaderStatus" class="hidden flex-wrap items-center gap-3 self-start md:self-center">
+                    <div class="flex items-center gap-3 bg-white/10 backdrop-blur-md px-4 py-2.5 rounded-xl border border-white/15">
+                        <div class="text-right">
+                            <p class="text-[11px] text-slate-300 uppercase tracking-wider font-semibold">Total Partisipasi</p>
+                            <p class="text-lg font-bold text-white"><span id="headerTotalResponden">0</span> <span class="text-xs font-normal text-emerald-300">Pemustaka</span></p>
+                        </div>
+                        <div class="h-7 w-px bg-white/20"></div>
+                        <i class="fa-solid fa-users-viewfinder text-xl text-emerald-300"></i>
+                    </div>
+                    <button type="button" onclick="logoutAdmin()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600/90 hover:bg-rose-600 border border-rose-400/30 text-white text-xs sm:text-sm font-semibold transition shadow-sm">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        <span>Keluar Mode Admin</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- NAVIGASI TAB (TERSEMBUNYI DALAM MODE PEMUSTAKA, MUNCUL SAAT ADMIN LOGIN) -->
+        <div id="adminNavBar" class="hidden bg-black/25 border-t border-white/10">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between py-2 gap-2">
+                    <nav class="flex space-x-1 sm:space-x-2 overflow-x-auto" aria-label="Tabs">
+                        <button onclick="switchTab('form')" id="tab-btn-form" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all whitespace-nowrap bg-white text-ocean-900 shadow-sm">
+                            <i class="fa-solid fa-pen-to-square text-brand-600"></i>
+                            <span>Formulir Survei</span>
+                        </button>
+                        <button onclick="switchTab('dashboard')" id="tab-btn-dashboard" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all whitespace-nowrap text-slate-200 hover:bg-white/10 hover:text-white">
+                            <i class="fa-solid fa-chart-pie text-emerald-300"></i>
+                            <span>Rekap & Analisis Data</span>
+                            <span id="badgeCount" class="ml-1 bg-emerald-500 text-white text-xs px-2 py-0.5 rounded-full">0</span>
+                        </button>
+                        <button onclick="switchTab('settings')" id="tab-btn-settings" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all whitespace-nowrap text-slate-200 hover:bg-white/10 hover:text-white">
+                            <i class="fa-solid fa-sliders text-sky-300"></i>
+                            <span>Pengaturan & Google Sheets</span>
+                        </button>
+                    </nav>
+                    <div class="hidden lg:flex items-center gap-2 text-xs text-emerald-200 bg-emerald-950/50 px-3 py-1.5 rounded-lg border border-emerald-500/20">
+                        <i class="fa-solid fa-shield-halved text-emerald-400"></i>
+                        <span>Mode Administrator Aktif</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- KOP SURAT KHUSUS MODE CETAK (PRINT ONLY) -->
+    <div class="hidden print-only max-w-6xl mx-auto px-6 pt-4 pb-6 border-b-2 border-slate-800 mb-6">
+        <div class="flex items-center justify-center gap-4 text-center">
+            <div id="printLogoBox" class="hidden w-16 h-16 shrink-0 flex items-center justify-center overflow-hidden">
+                <img id="printCustomLogo" src="" alt="Logo Perpustakaan" class="w-full h-full object-contain">
+            </div>
+            <div>
+                <h1 class="text-2xl font-bold uppercase tracking-wide">LAPORAN REKAPITULASI SURVEI KEBUTUHAN PEMUSTAKA</h1>
+                <h2 id="printLibName" class="text-xl font-bold text-slate-700 mt-1">Perpustakaan MAN Tana Toraja</h2>
+                <p id="printLibAddress" class="text-sm text-slate-600 mt-0.5">Jl. Poros Makale - Rantepao, Kab. Tana Toraja, Sulawesi Selatan</p>
+                <p class="text-xs text-slate-500 mt-2">Dicetak pada: <span id="printDate"></span></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- =================================================================== -->
+        <!-- TAB 1: FORMULIR SURVEI KEBUTUHAN PEMUSTAKA                          -->
+        <!-- =================================================================== -->
+        <section id="tab-form" class="tab-content">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <!-- Banner Petunjuk -->
+                <div class="bg-emerald-50/80 border-b border-emerald-100 px-6 py-4 flex items-start gap-3">
+                    <i class="fa-solid fa-circle-info text-brand-600 text-lg mt-0.5"></i>
+                    <div class="text-sm text-slate-700">
+                        <p class="font-semibold text-slate-900">Petunjuk Pengisian Formulir:</p>
+                        <p class="mt-0.5">Partisipasi Anda sangat berarti untuk meningkatkan kualitas koleksi buku, fasilitas, dan layanan perpustakaan kami. Kolom bertanda <span class="text-rose-500 font-bold">*</span> wajib diisi.</p>
+                    </div>
+                </div>
+
+                <form id="surveyForm" class="p-6 sm:p-8 space-y-10" novalidate>
+                    
+                    <!-- BAGIAN I: IDENTITAS PEMUSTAKA -->
+                    <div>
+                        <div class="flex items-center gap-3 border-b border-slate-200 pb-3 mb-6">
+                            <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-ocean-800 text-white font-bold text-sm">I</span>
+                            <div>
+                                <h2 class="font-heading text-lg font-bold text-slate-900">Identitas Pemustaka</h2>
+                                <p class="text-xs text-slate-500">Data demografi singkat untuk pemetaan kebutuhan layanan</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- Nama Lengkap -->
+                            <div>
+                                <label for="nama" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                                    Nama Lengkap <span class="text-slate-400 font-normal">(Opsional)</span>
+                                </label>
+                                <input type="text" id="nama" name="nama" placeholder="Masukkan nama lengkap Anda..."
+                                    class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition text-sm">
+                            </div>
+
+                            <!-- Nomor Anggota / NIS / NIP -->
+                            <div>
+                                <label for="nomorIdentitas" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                                    Nomor Anggota / NIS / NIP <span class="text-slate-400 font-normal">(Opsional)</span>
+                                </label>
+                                <input type="text" id="nomorIdentitas" name="nomorIdentitas" placeholder="Contoh: 20260045 atau NIS/NIP"
+                                    class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition text-sm">
+                            </div>
+
+                            <!-- Jenis Kelamin -->
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 mb-2">Jenis Kelamin</label>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="jenisKelamin" value="Laki-laki" class="peer sr-only" checked>
+                                        <div class="px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-medium text-slate-700 peer-checked:border-brand-600 peer-checked:bg-brand-50 peer-checked:text-brand-800 flex items-center justify-center gap-2 transition">
+                                            <i class="fa-solid fa-mars text-ocean-600"></i> Laki-laki
+                                        </div>
+                                    </label>
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="jenisKelamin" value="Perempuan" class="peer sr-only">
+                                        <div class="px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-medium text-slate-700 peer-checked:border-brand-600 peer-checked:bg-brand-50 peer-checked:text-brand-800 flex items-center justify-center gap-2 transition">
+                                            <i class="fa-solid fa-venus text-rose-500"></i> Perempuan
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Status / Kategori Pemustaka (WAJIB) -->
+                            <div>
+                                <label for="status" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                                    Status / Kategori Pemustaka <span class="text-rose-500 font-bold">*</span>
+                                </label>
+                                <select id="status" name="status" required onchange="toggleLainnyaStatus()"
+                                    class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition text-sm">
+                                    <option value="">-- Pilih Kelas / Kategori Pemustaka --</option>
+                                    <optgroup label="Siswa Kelas X">
+                                        <option value="Kelas X-1">Kelas X-1</option>
+                                        <option value="Kelas X-2">Kelas X-2</option>
+                                        <option value="Kelas X-3">Kelas X-3</option>
+                                        <option value="Kelas X-4">Kelas X-4</option>
+                                    </optgroup>
+                                    <optgroup label="Siswa Kelas XI">
+                                        <option value="Kelas XI-1">Kelas XI-1</option>
+                                        <option value="Kelas XI-2">Kelas XI-2</option>
+                                        <option value="Kelas XI-3">Kelas XI-3</option>
+                                        <option value="Kelas XI-4">Kelas XI-4</option>
+                                    </optgroup>
+                                    <optgroup label="Siswa Kelas XII">
+                                        <option value="Kelas XII-1">Kelas XII-1</option>
+                                        <option value="Kelas XII-2">Kelas XII-2</option>
+                                        <option value="Kelas XII-3">Kelas XII-3</option>
+                                        <option value="Kelas XII-4">Kelas XII-4</option>
+                                    </optgroup>
+                                    <optgroup label="Pendidik, Tenaga Kependidikan & Umum">
+                                        <option value="Guru / Pegawai">Guru / Pegawai</option>
+                                        <option value="Tamu / Masyarakat Umum">Tamu / Masyarakat Umum</option>
+                                        <option value="Lainnya">Lainnya...</option>
+                                    </optgroup>
+                                </select>
+                                <div id="statusLainnyaWrapper" class="hidden mt-2">
+                                    <input type="text" id="statusLainnyaInput" placeholder="Sebutkan status / kategori Anda..."
+                                        class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none text-sm">
+                                </div>
+                                <p id="error-status" class="hidden text-xs text-rose-600 font-medium mt-1">
+                                    <i class="fa-solid fa-circle-exclamation mr-1"></i> Silakan pilih kelas atau kategori pemustaka Anda.
+                                </p>
+                            </div>
+
+                            <!-- Frekuensi Kunjungan (WAJIB) -->
+                            <div class="md:col-span-2">
+                                <label class="block text-sm font-semibold text-slate-700 mb-2">
+                                    Frekuensi Kunjungan ke Perpustakaan <span class="text-rose-500 font-bold">*</span>
+                                </label>
+                                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="frekuensi" value="Setiap hari" class="peer sr-only">
+                                        <div class="p-3 rounded-xl border border-slate-300 text-center text-xs sm:text-sm font-medium text-slate-700 peer-checked:border-ocean-600 peer-checked:bg-ocean-50 peer-checked:text-ocean-900 transition">
+                                            Setiap hari
+                                        </div>
+                                    </label>
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="frekuensi" value="2–3 kali seminggu" class="peer sr-only">
+                                        <div class="p-3 rounded-xl border border-slate-300 text-center text-xs sm:text-sm font-medium text-slate-700 peer-checked:border-ocean-600 peer-checked:bg-ocean-50 peer-checked:text-ocean-900 transition">
+                                            2–3x seminggu
+                                        </div>
+                                    </label>
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="frekuensi" value="Seminggu sekali" class="peer sr-only">
+                                        <div class="p-3 rounded-xl border border-slate-300 text-center text-xs sm:text-sm font-medium text-slate-700 peer-checked:border-ocean-600 peer-checked:bg-ocean-50 peer-checked:text-ocean-900 transition">
+                                            Seminggu sekali
+                                        </div>
+                                    </label>
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="frekuensi" value="Sebulan sekali" class="peer sr-only">
+                                        <div class="p-3 rounded-xl border border-slate-300 text-center text-xs sm:text-sm font-medium text-slate-700 peer-checked:border-ocean-600 peer-checked:bg-ocean-50 peer-checked:text-ocean-900 transition">
+                                            Sebulan sekali
+                                        </div>
+                                    </label>
+                                    <label class="cursor-pointer col-span-2 sm:col-span-1">
+                                        <input type="radio" name="frekuensi" value="Jarang / Baru pertama" class="peer sr-only">
+                                        <div class="p-3 rounded-xl border border-slate-300 text-center text-xs sm:text-sm font-medium text-slate-700 peer-checked:border-ocean-600 peer-checked:bg-ocean-50 peer-checked:text-ocean-900 transition">
+                                            Jarang / Baru
+                                        </div>
+                                    </label>
+                                </div>
+                                <p id="error-frekuensi" class="hidden text-xs text-rose-600 font-medium mt-1.5">
+                                    <i class="fa-solid fa-circle-exclamation mr-1"></i> Silakan pilih salah satu frekuensi kunjungan Anda.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- BAGIAN II: KEBUTUHAN KOLEKSI & SUMBER INFORMASI -->
+                    <div>
+                        <div class="flex items-center gap-3 border-b border-slate-200 pb-3 mb-6">
+                            <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-ocean-800 text-white font-bold text-sm">II</span>
+                            <div>
+                                <h2 class="font-heading text-lg font-bold text-slate-900">Kebutuhan Koleksi & Sumber Informasi</h2>
+                                <p class="text-xs text-slate-500">Pilih jenis pustaka dan usulkan judul buku baru yang Anda harapkan</p>
+                            </div>
+                        </div>
+
+                        <!-- 1. Jenis Koleksi -->
+                        <div class="mb-7">
+                            <label class="block text-sm font-semibold text-slate-700 mb-2.5">
+                                1. Jenis koleksi apa yang paling sering Anda cari / butuhkan? <span class="text-slate-400 font-normal">(Boleh pilih lebih dari satu)</span>
+                            </label>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3" id="koleksiCheckboxes">
+                                <!-- Diisi via JS agar rapi -->
+                            </div>
+                            <div class="mt-3">
+                                <input type="text" id="koleksiLainnya" placeholder="Jenis koleksi lainnya (opsional)..."
+                                    class="w-full sm:w-1/2 px-3.5 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none text-xs sm:text-sm">
+                            </div>
+                        </div>
+
+                        <!-- 2. Bidang Ilmu / Topik -->
+                        <div class="mb-7">
+                            <label class="block text-sm font-semibold text-slate-700 mb-2.5">
+                                2. Bidang ilmu / topik apa yang saat ini paling Anda butuhkan? <span class="text-slate-400 font-normal">(Boleh pilih lebih dari satu)</span>
+                            </label>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3" id="bidangCheckboxes">
+                                <!-- Diisi via JS agar rapi -->
+                            </div>
+                            <div class="mt-3">
+                                <input type="text" id="bidangLainnya" placeholder="Bidang ilmu / topik lainnya (opsional)..."
+                                    class="w-full sm:w-1/2 px-3.5 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none text-xs sm:text-sm">
+                            </div>
+                        </div>
+
+                        <!-- 3. Usulan Pengadaan Koleksi Baru (Dinamis) -->
+                        <div class="bg-slate-50 p-5 rounded-2xl border border-slate-200">
+                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+                                <div>
+                                    <label class="block text-sm font-bold text-slate-800">
+                                        3. Usulan Pengadaan Koleksi Baru <span class="text-slate-400 font-normal">(Opsional)</span>
+                                    </label>
+                                    <p class="text-xs text-slate-500">Tuliskan judul buku, novel, atau referensi spesifik yang belum tersedia di perpustakaan.</p>
+                                </div>
+                                <button type="button" onclick="addBookRow()"
+                                    class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm transition self-start sm:self-auto">
+                                    <i class="fa-solid fa-plus"></i> Tambah Baris Usulan Buku
+                                </button>
+                            </div>
+
+                            <div class="space-y-3" id="bookProposalsContainer">
+                                <!-- Baris buku dinamis masuk di sini -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- BAGIAN III: KEBUTUHAN LAYANAN & FASILITAS -->
+                    <div>
+                        <div class="flex items-center gap-3 border-b border-slate-200 pb-3 mb-6">
+                            <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-ocean-800 text-white font-bold text-sm">III</span>
+                            <div>
+                                <h2 class="font-heading text-lg font-bold text-slate-900">Kebutuhan Layanan & Fasilitas</h2>
+                                <p class="text-xs text-slate-500">Evaluasi sarana prasarana serta operasional perpustakaan</p>
+                            </div>
+                        </div>
+
+                        <!-- 1. Layanan Perpustakaan -->
+                        <div class="mb-7">
+                            <label class="block text-sm font-semibold text-slate-700 mb-2.5">
+                                1. Layanan perpustakaan apa yang paling Anda butuhkan? <span class="text-slate-400 font-normal">(Boleh pilih lebih dari satu)</span>
+                            </label>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="layananCheckboxes">
+                                <!-- Diisi via JS -->
+                            </div>
+                        </div>
+
+                        <!-- 2. Fasilitas Fisik -->
+                        <div class="mb-7">
+                            <label class="block text-sm font-semibold text-slate-700 mb-2.5">
+                                2. Fasilitas fisik apa yang perlu ditambah atau ditingkatkan? <span class="text-slate-400 font-normal">(Boleh pilih lebih dari satu)</span>
+                            </label>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3" id="fasilitasCheckboxes">
+                                <!-- Diisi via JS -->
+                            </div>
+                        </div>
+
+                        <!-- 3. Kesesuaian Jam Buka -->
+                        <div class="bg-slate-50 p-5 rounded-2xl border border-slate-200">
+                            <label class="block text-sm font-semibold text-slate-700 mb-3">
+                                3. Apakah jam buka perpustakaan saat ini sudah sesuai dengan kebutuhan Anda?
+                            </label>
+                            <div class="flex flex-col sm:flex-row gap-4">
+                                <label class="flex items-center gap-2.5 cursor-pointer bg-white px-4 py-2.5 rounded-xl border border-slate-300">
+                                    <input type="radio" name="jamBukaSesuai" value="Ya" checked onchange="toggleUsulanJamBuka()" class="w-4 h-4 text-brand-600 focus:ring-brand-500">
+                                    <span class="text-sm font-medium text-slate-700">Sudah sesuai</span>
+                                </label>
+                                <label class="flex items-center gap-2.5 cursor-pointer bg-white px-4 py-2.5 rounded-xl border border-slate-300">
+                                    <input type="radio" name="jamBukaSesuai" value="Tidak" onchange="toggleUsulanJamBuka()" class="w-4 h-4 text-brand-600 focus:ring-brand-500">
+                                    <span class="text-sm font-medium text-slate-700">Belum sesuai (Usulkan jam buka)</span>
+                                </label>
+                            </div>
+
+                            <div id="usulanJamBukaWrapper" class="hidden mt-4">
+                                <label for="usulanJamBuka" class="block text-xs font-semibold text-slate-600 mb-1">
+                                    Tuliskan usulan jam operasional yang Anda harapkan:
+                                </label>
+                                <input type="text" id="usulanJamBuka" placeholder="Contoh: Buka hingga pukul 16.30 WITA atau buka pada hari Sabtu"
+                                    class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-brand-500 outline-none text-sm">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- BAGIAN IV: KRITIK, SARAN & MASUKAN -->
+                    <div>
+                        <div class="flex items-center gap-3 border-b border-slate-200 pb-3 mb-6">
+                            <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-ocean-800 text-white font-bold text-sm">IV</span>
+                            <div>
+                                <h2 class="font-heading text-lg font-bold text-slate-900">Kritik, Saran & Masukan</h2>
+                                <p class="text-xs text-slate-500">Sampaikan aspirasi atau kendala Anda secara bebas dan konstruktif</p>
+                            </div>
+                        </div>
+
+                        <textarea id="kritikSaran" rows="4" placeholder="Tuliskan harapan, kendala yang pernah Anda alami saat mencari buku, atau saran pengembangan perpustakaan ke depan..."
+                            class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition text-sm"></textarea>
+                    </div>
+
+                    <!-- TOMBOL AKSI FORMULIR -->
+                    <div class="pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <button type="button" onclick="resetForm()"
+                            class="w-full sm:w-auto px-5 py-3 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-100 font-semibold text-sm transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-rotate-left"></i> Bersihkan Formulir
+                        </button>
+                        <button type="submit" id="submitSurveyBtn"
+                            class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-gradient-to-r from-ocean-700 to-brand-600 hover:from-ocean-800 hover:to-brand-700 text-white font-bold text-sm shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed">
+                            <i class="fa-solid fa-paper-plane"></i>
+                            <span>Kirim Survei</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- TAB 2: REKAP & ANALISIS DATA (ADMIN ONLY)                           -->
+        <!-- =================================================================== -->
+        <section id="tab-dashboard" class="tab-content hidden space-y-6">
+            <!-- Toolbar Aksi Dashboard -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print">
+                <div>
+                    <h2 class="font-heading text-lg font-bold text-slate-900">Dashboard Rekapitulasi & Analisis Kebutuhan</h2>
+                    <p class="text-xs text-slate-500">Data terhimpun dari tanggapan pemustaka pada perangkat ini</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button type="button" onclick="handleExportGoogleSheetsClick()" id="btnDashboardExportGsheet"
+                        class="px-4 py-2.5 rounded-xl bg-[#0f9d58] hover:bg-[#0b8043] text-white font-bold text-xs sm:text-sm shadow-sm transition flex items-center gap-2">
+                        <i class="fa-solid fa-table"></i>
+                        <span>Export ke Google Spreadsheet</span>
+                    </button>
+                    <button type="button" onclick="exportToCSV()"
+                        class="px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold text-xs sm:text-sm transition flex items-center gap-2">
+                        <i class="fa-solid fa-file-csv"></i> Export CSV / Excel
+                    </button>
+                    <button type="button" onclick="printReport()"
+                        class="px-4 py-2.5 rounded-xl bg-ocean-700 hover:bg-ocean-800 text-white font-semibold text-xs sm:text-sm shadow-sm transition flex items-center gap-2">
+                        <i class="fa-solid fa-print"></i> Cetak Laporan
+                    </button>
+                </div>
+            </div>
+
+            <!-- Kartu KPI Ringkasan -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-ocean-100 text-ocean-700 flex items-center justify-center text-xl shrink-0">
+                        <i class="fa-solid fa-users"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Responden</p>
+                        <p id="statTotalResponden" class="text-2xl font-extrabold text-slate-900 mt-0.5">0</p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-xl shrink-0">
+                        <i class="fa-solid fa-book-medical"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Usulan Judul Buku</p>
+                        <p id="statTotalBuku" class="text-2xl font-extrabold text-slate-900 mt-0.5">0</p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center text-xl shrink-0">
+                        <i class="fa-solid fa-user-tag"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Kategori Terbanyak</p>
+                        <p id="statTopKategori" class="text-sm font-bold text-slate-900 mt-1 truncate">-</p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-xl shrink-0">
+                        <i class="fa-solid fa-clock"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Jam Buka Sesuai</p>
+                        <p id="statJamBuka" class="text-2xl font-extrabold text-slate-900 mt-0.5">0%</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grafik Jenis Koleksi & Bidang Ilmu -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                    <h3 class="font-heading text-base font-bold text-slate-900 mb-1">Jenis Koleksi Paling Dibutuhkan</h3>
+                    <p class="text-xs text-slate-500 mb-4">Distribusi pilihan jenis pustaka berdasarkan responden</p>
+                    <div class="h-64 relative">
+                        <canvas id="chartKoleksi"></canvas>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                    <h3 class="font-heading text-base font-bold text-slate-900 mb-1">Bidang Ilmu / Topik Prioritas</h3>
+                    <p class="text-xs text-slate-500 mb-4">Subjek keilmuan yang paling diharapkan pemustaka</p>
+                    <div class="h-64 relative">
+                        <canvas id="chartBidang"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Prioritas Fasilitas & Layanan -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                    <h3 class="font-heading text-base font-bold text-slate-900 mb-1">Prioritas Peningkatan Fasilitas</h3>
+                    <p class="text-xs text-slate-500 mb-4">Persentase kebutuhan sarana prasarana fisik</p>
+                    <div id="fasilitasBars" class="space-y-3.5"></div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                    <h3 class="font-heading text-base font-bold text-slate-900 mb-1">Layanan Perpustakaan Terpopuler</h3>
+                    <p class="text-xs text-slate-500 mb-4">Program dan layanan yang paling dibutuhkan pemustaka</p>
+                    <div id="layananBars" class="space-y-3.5"></div>
+                </div>
+            </div>
+
+            <!-- Tabel Usulan Pengadaan Buku Baru -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h3 class="font-heading text-base font-bold text-slate-900">Daftar Usulan Pengadaan Koleksi Baru</h3>
+                        <p class="text-xs text-slate-500">Rekomendasi judul buku/referensi spesifik dari pemustaka</p>
+                    </div>
+                    <span id="badgeBookCount" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 self-start sm:self-center">
+                        0 Judul Diusulkan
+                    </span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase tracking-wider">
+                                <th class="py-3 px-4 text-center w-12">No</th>
+                                <th class="py-3 px-4">Judul Buku / Jurnal</th>
+                                <th class="py-3 px-4">Pengarang</th>
+                                <th class="py-3 px-4">Penerbit / Tahun</th>
+                                <th class="py-3 px-4">Keterangan</th>
+                                <th class="py-3 px-4">Pengusul</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableUsulanBuku" class="divide-y divide-slate-200"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Daftar Kritik, Saran & Usulan Jam Buka -->
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                <h3 class="font-heading text-base font-bold text-slate-900 mb-1">Kritik, Saran & Usulan Jam Operasional</h3>
+                <p class="text-xs text-slate-500 mb-4">Aspirasi langsung dari pemustaka untuk peningkatan mutu layanan</p>
+                <div id="kritikSaranList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- TAB 3: PENGATURAN & INTEGRASI GOOGLE SPREADSHEET (ADMIN ONLY)       -->
+        <!-- =================================================================== -->
+        <section id="tab-settings" class="tab-content hidden space-y-6">
+            
+            <!-- KARTU INTEGRASI GOOGLE SPREADSHEET (WEBHOOK APPS SCRIPT) -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="bg-gradient-to-r from-emerald-800 to-teal-700 px-6 py-5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-xl bg-white/15 backdrop-blur-sm flex items-center justify-center text-2xl shrink-0">
+                            <i class="fa-solid fa-file-excel text-emerald-200"></i>
+                        </div>
+                        <div>
+                            <h2 class="font-heading text-lg font-bold">Integrasi Langsung Google Spreadsheet</h2>
+                            <p class="text-xs text-emerald-100">Kirim otomatis setiap jawaban pemustaka ke Google Sheets secara real-time</p>
+                        </div>
+                    </div>
+                    <div id="gsheetStatusPill" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-300/30 self-start sm:self-center">
+                        <span class="w-2 h-2 rounded-full bg-amber-300"></span>
+                        <span>Belum Dikonfigurasi (Lokal)</span>
+                    </div>
+                </div>
+
+                <div class="p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+                    <!-- Kolom Kiri: Form Konfigurasi URL & Share Link -->
+                    <div class="lg:col-span-7 space-y-6">
+                        <form id="gsheetForm" class="space-y-4">
+                            <div>
+                                <label for="gsheetWebhookUrl" class="block text-sm font-bold text-slate-800 mb-1.5">
+                                    URL Web App Google Apps Script <span class="text-slate-400 font-normal">(Webhook URL)</span>
+                                </label>
+                                <input type="url" id="gsheetWebhookUrl" placeholder="https://script.google.com/macros/s/AKfycbx.../exec"
+                                    class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none text-sm font-mono">
+                                <p class="text-xs text-slate-500 mt-1.5">
+                                    Tempelkan URL hasil deployment Web App Google Apps Script Anda. Kosongkan jika hanya ingin menyimpan di browser lokal.
+                                </p>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-2.5">
+                                <button type="submit"
+                                    class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs sm:text-sm shadow-sm transition flex items-center gap-2">
+                                    <i class="fa-solid fa-link"></i> Simpan Koneksi Google Sheets
+                                </button>
+                                <button type="button" onclick="testGoogleSheetConnection()" id="btnTestGsheet"
+                                    class="px-4 py-2.5 rounded-xl bg-ocean-50 hover:bg-ocean-100 text-ocean-800 border border-ocean-200 font-semibold text-xs sm:text-sm transition flex items-center gap-2">
+                                    <i class="fa-solid fa-vial"></i> Uji Kirim Data Tes
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- Fitur Bagikan Link Kiosk / Pemustaka dengan Auto-Sync -->
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                                    <i class="fa-solid fa-share-nodes text-ocean-600"></i> Tautan Siap Pakai untuk Pemustaka
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-600 leading-relaxed">
+                                Jika Anda membagikan aplikasi ini ke perangkat lain (HP siswa/komputer layanan), gunakan tautan di bawah agar URL Google Spreadsheet otomatis terpasang tanpa perlu pengaturan ulang:
+                            </p>
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <input type="text" id="shareablePatronUrl" readonly
+                                    class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs text-slate-600 font-mono outline-none">
+                                <button type="button" onclick="copyShareableLink()"
+                                    class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold whitespace-nowrap transition flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-copy"></i> Salin Tautan
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Kolom Kanan: Panduan & Salin Kode Apps Script -->
+                    <div class="lg:col-span-5 bg-emerald-50/60 border border-emerald-200/80 rounded-2xl p-5 flex flex-col justify-between space-y-4">
+                        <div>
+                            <h3 class="font-heading text-sm font-bold text-emerald-950 mb-3 flex items-center gap-2">
+                                <i class="fa-solid fa-list-ol text-brand-600"></i> Langkah Setup Google Spreadsheet:
+                            </h3>
+                            <ol class="text-xs text-slate-700 space-y-2.5 list-decimal list-inside leading-relaxed">
+                                <li>Buka <strong>Google Spreadsheet</strong> baru di Google Drive Anda.</li>
+                                <li>Klik menu <strong>Ekstensi &gt; Apps Script</strong> di bagian atas.</li>
+                                <li>Hapus kode bawaan, lalu klik tombol <strong>Salin Kode Apps Script</strong> di bawah dan tempelkan ke editor tersebut.</li>
+                                <li>Klik <strong>Terapkan (Deploy) &gt; Deployment baru</strong>, pilih jenis <strong>Aplikasi web</strong>, atur <em>Yang memiliki akses</em> menjadi <strong>Siapa saja (Anyone)</strong>, lalu salin URL Web App-nya ke kolom di samping.</li>
+                            </ol>
+                        </div>
+
+                        <div class="pt-2">
+                            <button type="button" onclick="copyAppsScriptCode()"
+                                class="w-full py-3 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-code"></i> Salin Kode Google Apps Script
+                            </button>
+                            <p class="text-[11px] text-center text-emerald-800 mt-2">
+                                Otomatis membuat 2 tab sheet: <strong>Data_Respon</strong> &amp; <strong>Usulan_Koleksi</strong>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BARIS KEDUA: IDENTITAS PERPUSTAKAAN, KEAMANAN PIN & MANAJEMEN DATA -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                
+                <!-- Form Identitas Perpustakaan & PIN Admin -->
+                <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+                    <div class="flex items-center gap-3 border-b border-slate-200 pb-4 mb-6">
+                        <div class="w-10 h-10 rounded-xl bg-ocean-100 text-ocean-700 flex items-center justify-center text-lg">
+                            <i class="fa-solid fa-building-columns"></i>
+                        </div>
+                        <div>
+                            <h2 class="font-heading text-lg font-bold text-slate-900">Identitas Perpustakaan & Keamanan PIN</h2>
+                            <p class="text-xs text-slate-500">Sesuaikan nama instansi pada kop formulir serta PIN akses Mode Admin</p>
+                        </div>
+                    </div>
+
+                    <form id="settingsForm" class="space-y-5">
+                        <!-- Upload & Pratinjau Logo Perpustakaan -->
+                        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                            <label class="block text-sm font-semibold text-slate-700 mb-2.5">
+                                Logo Perpustakaan <span class="text-slate-400 font-normal">(PNG, JPG, SVG, WebP — Maks. 1 MB)</span>
+                            </label>
+                            <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                                <div id="settingsLogoPreviewBox" class="w-20 h-20 rounded-2xl bg-white border border-slate-300 flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
+                                    <i id="settingsDefaultIcon" class="fa-solid fa-book-open-reader text-3xl text-ocean-700"></i>
+                                    <img id="settingsCustomLogo" src="" alt="Pratinjau Logo Perpustakaan" class="hidden w-full h-full object-contain p-1">
+                                </div>
+                                <div class="flex-1 space-y-2 w-full">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <label for="settingLogoInput" class="cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-semibold text-xs transition shadow-sm">
+                                            <i class="fa-solid fa-upload text-brand-600"></i>
+                                            <span>Pilih File Logo</span>
+                                        </label>
+                                        <input type="file" id="settingLogoInput" accept="image/png,image/jpeg,image/jpg,image/svg+xml,image/webp" class="sr-only" onchange="handleLogoUpload(event)">
+                                        <button type="button" id="btnResetLogo" onclick="resetLibraryLogo()" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-xs transition">
+                                            <i class="fa-solid fa-rotate-left"></i>
+                                            <span>Hapus / Reset Logo</span>
+                                        </button>
+                                    </div>
+                                    <p id="logoFileInfo" class="text-[11px] text-slate-500">
+                                        Belum ada logo khusus diunggah. Menggunakan ikon bawaan perpustakaan.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="sm:col-span-2">
+                                <label for="settingLibName" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                                    Nama Perpustakaan
+                                </label>
+                                <input type="text" id="settingLibName" required
+                                    class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none text-sm">
+                            </div>
+
+                            <div class="sm:col-span-2">
+                                <label for="settingLibAddress" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                                    Subjudul / Alamat / Kontak Perpustakaan
+                                </label>
+                                <input type="text" id="settingLibAddress" required
+                                    class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none text-sm">
+                            </div>
+
+                            <div>
+                                <label for="settingAdminPin" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                                    PIN Login Admin <span class="text-slate-400 font-normal">(4-8 digit angka)</span>
+                                </label>
+                                <div class="relative">
+                                    <input type="text" id="settingAdminPin" required maxlength="8" pattern="[0-9]{4,8}"
+                                        class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none text-sm font-mono tracking-widest">
+                                    <i class="fa-solid fa-key absolute right-3.5 top-3 text-slate-400"></i>
+                                </div>
+                                <p class="text-[11px] text-slate-500 mt-1">Default awal: <strong>1234</strong>. Ganti untuk keamanan data.</p>
+                            </div>
+                        </div>
+
+                        <div class="pt-2">
+                            <button type="submit"
+                                class="px-6 py-2.5 rounded-xl bg-ocean-700 hover:bg-ocean-800 text-white font-semibold text-sm shadow-sm transition flex items-center gap-2">
+                                <i class="fa-solid fa-floppy-disk"></i> Simpan Pengaturan & PIN
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Manajemen Data Simulasi & Reset -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-3 border-b border-slate-200 pb-4 mb-5">
+                            <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-lg">
+                                <i class="fa-solid fa-database"></i>
+                            </div>
+                            <div>
+                                <h2 class="font-heading text-lg font-bold text-slate-900">Data Cadangan Lokal</h2>
+                                <p class="text-xs text-slate-500">Simulasi atau bersihkan data di perangkat ini</p>
+                            </div>
+                        </div>
+
+                        <p class="text-xs text-slate-600 leading-relaxed mb-5">
+                            Selain dikirim ke Google Spreadsheet (jika aktif), data juga tersimpan di browser ini (<code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">localStorage</code>). Pemustaka tidak dapat melihat data ini tanpa PIN Admin.
+                        </p>
+
+                        <div class="space-y-3">
+                            <button type="button" onclick="loadDummyData(true)"
+                                class="w-full px-4 py-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> Tambah Data Contoh (Simulasi)
+                            </button>
+
+                            <button type="button" onclick="openConfirmModal()"
+                                class="w-full px-4 py-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-trash-can"></i> Hapus Semua Data Lokal
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 pt-4 border-t border-slate-100 text-xs text-slate-400 flex items-center justify-between">
+                        <span>Penyimpanan Lokal:</span>
+                        <span class="text-emerald-600 font-semibold"><i class="fa-solid fa-circle-check mr-1"></i> Aktif</span>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-white border-t border-slate-200 py-5 mt-12 no-print">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <p>&copy; <span id="footerYear">2026</span> <strong id="footerLibName" class="text-slate-700">Perpustakaan MAN Tana Toraja</strong>. Sistem Survei Kebutuhan Pemustaka.</p>
+            <p>Dikembangkan untuk Peningkatan Kualitas Layanan Perpustakaan</p>
+        </div>
+    </footer>
+
+    <!-- =================================================================== -->
+    <!-- MODAL LOGIN ADMIN, SUKSES SURVEI & KONFIRMASI HAPUS                 -->
+    <!-- =================================================================== -->
+
+    <!-- Modal Login Admin (PIN) -->
+    <div id="loginAdminModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/65 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 sm:p-7 shadow-2xl border border-slate-100">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-ocean-100 text-ocean-800 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-user-shield"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-heading text-lg font-bold text-slate-900">Akses Mode Admin</h3>
+                        <p class="text-xs text-slate-500">Khusus Pustakawan / Pengelola</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('loginAdminModal')" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form id="adminLoginForm" class="space-y-4">
+                <div>
+                    <label for="adminPinInput" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                        Masukkan PIN Admin
+                    </label>
+                    <input type="password" id="adminPinInput" inputmode="numeric" maxlength="8" placeholder="••••" required
+                        class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-ocean-600 focus:border-ocean-600 outline-none text-center text-xl font-mono tracking-[0.5em]">
+                    <p id="loginErrorMsg" class="hidden text-xs text-rose-600 font-semibold mt-1.5 text-center">
+                        <i class="fa-solid fa-circle-exclamation mr-1"></i> PIN Admin salah! Silakan coba lagi.
+                    </p>
+                </div>
+
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center">
+                    <p class="text-[11px] text-slate-500">
+                        Petunjuk: PIN default adalah <strong class="text-slate-700 font-mono">1234</strong> (dapat diubah di menu Pengaturan setelah masuk).
+                    </p>
+                </div>
+
+                <div class="flex gap-2.5 pt-1">
+                    <button type="button" onclick="closeModal('loginAdminModal')"
+                        class="w-1/3 py-2.5 px-3 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-sm transition">
+                        Batal
+                    </button>
+                    <button type="submit"
+                        class="w-2/3 py-2.5 px-4 rounded-xl bg-ocean-800 hover:bg-ocean-900 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-unlock-keyhole"></i> Masuk Admin
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Modal Sukses Kirim Survei (Tanpa Membuka Tab Rekap untuk Pemustaka Umum) -->
+    <div id="successModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 sm:p-8 text-center shadow-2xl transform transition-all">
+            <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl mx-auto mb-4">
+                <i class="fa-solid fa-circle-check"></i>
+            </div>
+            <h3 class="font-heading text-xl font-bold text-slate-900">Terima Kasih!</h3>
+            <p id="successModalDesc" class="text-sm text-slate-600 mt-2 leading-relaxed">
+                Jawaban survei kebutuhan pemustaka Anda telah berhasil tercatat. Masukan Anda sangat berharga bagi pengembangan perpustakaan kami.
+            </p>
+            <div id="gsheetSyncBadgeModal" class="hidden mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
+                <i class="fa-solid fa-cloud-check"></i> Tersinkron ke Google Spreadsheet
+            </div>
+            <div class="mt-6 flex flex-col sm:flex-row gap-2.5">
+                <button onclick="closeModal('successModal')" class="w-full py-3 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-plus"></i> Isi Survei Baru
+                </button>
+                <button id="btnViewRecapFromModal" onclick="closeModal('successModal'); switchTab('dashboard');" class="hidden w-full py-3 px-4 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-sm transition">
+                    Lihat Rekap Data
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Konfirmasi Hapus Semua Data -->
+    <div id="confirmDeleteModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 sm:p-8 text-center shadow-2xl">
+            <div class="w-16 h-16 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-3xl mx-auto mb-4">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 class="font-heading text-xl font-bold text-slate-900">Hapus Semua Data Survei?</h3>
+            <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+                Tindakan ini akan menghapus seluruh tanggapan responden dan daftar usulan buku secara permanen dari perangkat ini. Pastikan Anda sudah melakukan <strong>Export ke CSV</strong> jika diperlukan.
+            </p>
+            <div class="mt-6 flex flex-col sm:flex-row gap-2.5">
+                <button onclick="closeModal('confirmDeleteModal')" class="w-full py-2.5 px-4 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-sm transition">
+                    Batal
+                </button>
+                <button onclick="clearAllData()" class="w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm transition">
+                    Ya, Hapus Semua
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Smart Export ke Google Spreadsheet -->
+    <div id="exportGsheetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/65 backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-xl w-full p-6 sm:p-7 shadow-2xl border border-slate-100 my-auto">
+            <div class="flex items-start justify-between gap-3 border-b border-slate-200 pb-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-[#0f9d58]/15 text-[#0f9d58] flex items-center justify-center text-2xl shrink-0">
+                        <i class="fa-solid fa-table"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-heading text-lg font-bold text-slate-900">Export ke Google Spreadsheet</h3>
+                        <p class="text-xs text-slate-500">Pilih metode ekspor data (<span id="modalExportCount" class="font-bold text-slate-700">0</span> responden) ke Google Sheets</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('exportGsheetModal')" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="mt-5 space-y-5">
+                <!-- CARA 1: 1-KLIK UNDUH & BUKA GOOGLE SHEETS -->
+                <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-900">
+                            <span class="px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px]">Cara 1</span>
+                            1-Klik Unduh File & Buka Google Sheets (Tanpa Setup)
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-700 leading-relaxed">
+                        Unduh file CSV format standar Google Sheets (UTF-8 dengan pemisah koma), lalu buka Google Sheets dan pilih menu <strong>File &gt; Impor &gt; Upload</strong>.
+                    </p>
+                    <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+                        <button type="button" onclick="downloadForGoogleSheets()"
+                            class="w-full sm:w-auto flex-1 py-2.5 px-4 rounded-xl bg-[#0f9d58] hover:bg-[#0b8043] text-white font-bold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-download"></i> 1. Unduh File Siap Google Sheets
+                        </button>
+                        <a href="https://sheets.new" target="_blank" rel="noopener noreferrer"
+                            class="w-full sm:w-auto py-2.5 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-arrow-up-right-from-square text-[#0f9d58]"></i> 2. Buka Google Sheets
+                        </a>
+                    </div>
+                </div>
+
+                <!-- CARA 2: KIRIM LANGSUNG VIA WEBHOOK APPS SCRIPT -->
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-ocean-900">
+                            <span class="px-2 py-0.5 rounded bg-ocean-700 text-white text-[10px]">Cara 2</span>
+                            Kirim Langsung Otomatis via Google Apps Script
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-600 leading-relaxed">
+                        Jika sudah memasang kode Apps Script (tersedia di tab <strong>Pengaturan</strong>), tempel URL Web App-nya di bawah untuk mengirim seluruh data sekaligus:
+                    </p>
+                    <div class="space-y-2.5">
+                        <input type="url" id="modalGsheetWebhookInput" placeholder="https://script.google.com/macros/s/AKfycbx.../exec"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-brand-500 outline-none text-xs font-mono">
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <button type="button" onclick="executeBulkExportFromModal()" id="btnModalBulkSend"
+                                class="flex-1 py-2.5 px-4 rounded-xl bg-ocean-700 hover:bg-ocean-800 text-white font-bold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-cloud-arrow-up"></i> Kirim Semua Data Sekarang
+                            </button>
+                            <button type="button" onclick="closeModal('exportGsheetModal'); switchTab('settings');"
+                                class="py-2.5 px-3.5 rounded-xl border border-slate-300 hover:bg-white text-slate-700 font-semibold text-xs transition flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-code"></i> Lihat Kode Script
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Kecil -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-3 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium transition-all">
+        <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toastMessage">Pesan notifikasi</span>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- JAVASCRIPT LOGIC & DATA MANAGEMENT                                  -->
+    <!-- =================================================================== -->
+    <script>
+        // --- KONSTANTA OPSI FORMULIR ---
+        const OPSI_KOLEKSI = [
+            "Buku Teks / Pelajaran",
+            "Buku Fiksi (Novel, Cerpen, Komik)",
+            "Non-Fiksi Populer & Biografi",
+            "Karya Ilmiah / Skripsi / Laporan",
+            "Jurnal Ilmiah / Majalah / Koran",
+            "Koleksi Digital (E-Book / E-Journal)",
+            "Koleksi Referensi (Kamus, Ensiklopedia)"
+        ];
+
+        const OPSI_BIDANG = [
+            "Agama Islam & Filsafat",
+            "Ilmu Sosial, Hukum & Politik",
+            "Ekonomi, Bisnis & Kewirausahaan",
+            "Bahasa & Sastra (Indonesia/Arab/Inggris)",
+            "Sains, Matematika & IPA",
+            "Teknologi, Komputer & Pemrograman",
+            "Kesehatan, Psikologi & Pengembangan Diri",
+            "Seni, Budaya Lokal & Olahraga",
+            "Sejarah & Geografi"
+        ];
+
+        const OPSI_LAYANAN = [
+            "Sirkulasi (Peminjaman & Pengembalian Cepat)",
+            "Layanan Referensi & Penelusuran Informasi",
+            "Akses E-Resources / E-Book dari Rumah",
+            "Pelatihan Literasi Informasi & Karya Ilmiah",
+            "Bedah Buku, Klub Baca & Diskusi Literasi",
+            "Layanan Cetak, Fotokopi & Pindai (Scan)"
+        ];
+
+        const OPSI_FASILITAS = [
+            "Ruang Baca yang Tenang & Nyaman",
+            "Ruang Diskusi Kelompok (Co-working)",
+            "Komputer / OPAC (Katalog Online)",
+            "Koneksi Internet / Wi-Fi Lebih Cepat",
+            "Stopkontak Listrik di Meja Baca",
+            "Pendingin Ruangan (AC) & Pencahayaan",
+            "Loker Penyimpanan Tas / Barang",
+            "Pojok Baca Santai / Lesehan"
+        ];
+
+        // --- TEMPLATE KODE GOOGLE APPS SCRIPT SIAP TEMPEL ---
+        const GOOGLE_APPS_SCRIPT_CODE = `/**
+ * GOOGLE APPS SCRIPT - WEBHOOK SURVEI KEBUTUHAN PEMUSTAKA
+ * Mendukung kiriman satuan (otomatis saat pemustaka submit) DAN ekspor massal (dari Dashboard Admin).
+ * Otomatis mencatat ke sheet 'Data_Respon' dan daftar usulan buku ke 'Usulan_Koleksi'.
+ * Cara Pasang:
+ * 1. Buka Google Spreadsheet > Ekstensi > Apps Script
+ * 2. Tempel seluruh kode ini, lalu simpan (Ctrl+S)
+ * 3. Klik Terapkan (Deploy) > Deployment baru > Aplikasi web
+ * 4. Eksekusi sebagai: Saya (Me) | Yang memiliki akses: Siapa saja (Anyone)
+ * 5. Salin URL Web App (/exec) yang muncul ke aplikasi survei.
+ */
+
+function doPost(e) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var rawData = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
+    var payload = JSON.parse(rawData);
+
+    // Pastikan sheet utama & sheet usulan buku tersedia
+    var sheetRespon = getOrCreateResponSheet_(ss);
+    var sheetBuku = getOrCreateBukuSheet_(ss);
+
+    // Cek apakah kiriman massal (bulk_export) dari tombol Dashboard Admin atau satuan
+    if (payload.action === 'bulk_export' && Array.isArray(payload.items)) {
+      // Ambil daftar ID yang sudah ada agar tidak terjadi duplikasi saat ekspor ulang
+      var existingIds = {};
+      var lastRow = sheetRespon.getLastRow();
+      if (lastRow > 1) {
+        var idValues = sheetRespon.getRange(2, 1, lastRow - 1, 1).getValues();
+        idValues.forEach(function(r) { if (r[0]) existingIds[String(r[0])] = true; });
+      }
+
+      var addedCount = 0;
+      payload.items.forEach(function(item) {
+        if (!item.id || !existingIds[String(item.id)]) {
+          appendSingleResponse_(sheetRespon, sheetBuku, item);
+          addedCount++;
+        }
+      });
+
+      return ContentService
+        .createTextOutput(JSON.stringify({ status: 'success', mode: 'bulk_export', added: addedCount }))
+        .setMimeType(ContentService.MimeType.JSON);
+    } else {
+      // Kiriman satuan saat pemustaka mengisi formulir
+      appendSingleResponse_(sheetRespon, sheetBuku, payload);
+      return ContentService
+        .createTextOutput(JSON.stringify({ status: 'success', mode: 'single' }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: 'error', message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function getOrCreateResponSheet_(ss) {
+  var sheet = ss.getSheetByName('Data_Respon');
+  if (!sheet) {
+    sheet = ss.insertSheet('Data_Respon');
+    sheet.appendRow([
+      'ID Respon',
+      'Waktu Input',
+      'Nama Pemustaka',
+      'No Anggota / NIS / NIP',
+      'Jenis Kelamin',
+      'Status / Kategori',
+      'Frekuensi Kunjungan',
+      'Jenis Koleksi Dibutuhkan',
+      'Bidang Ilmu Dibutuhkan',
+      'Usulan Judul Buku Baru',
+      'Layanan Dibutuhkan',
+      'Fasilitas Prioritas',
+      'Jam Buka Sesuai',
+      'Usulan Jam Buka',
+      'Kritik & Saran'
+    ]);
+    sheet.getRange(1, 1, 1, 15).setFontWeight('bold').setBackground('#d1fae5');
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function getOrCreateBukuSheet_(ss) {
+  var sheet = ss.getSheetByName('Usulan_Koleksi');
+  if (!sheet) {
+    sheet = ss.insertSheet('Usulan_Koleksi');
+    sheet.appendRow([
+      'Tanggal Usulan',
+      'Judul Buku / Jurnal',
+      'Pengarang',
+      'Penerbit / Tahun',
+      'Keterangan',
+      'Nama Pengusul',
+      'Status Pengusul'
+    ]);
+    sheet.getRange(1, 1, 1, 7).setFontWeight('bold').setBackground('#e0f2fe');
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function appendSingleResponse_(sheetRespon, sheetBuku, data) {
+  var daftarBuku = data.usulanBuku || [];
+  var ringkasanBuku = daftarBuku.map(function(b) {
+    return b.judul + (b.pengarang ? ' (' + b.pengarang + ')' : '');
+  }).join(' | ');
+
+  sheetRespon.appendRow([
+    data.id || ('SRV-' + new Date().getTime()),
+    data.tanggal || new Date().toLocaleString('id-ID'),
+    data.nama || 'Anonim',
+    data.nomorIdentitas || '-',
+    data.jenisKelamin || '-',
+    data.status || '-',
+    data.frekuensi || '-',
+    (data.koleksi || []).join(', '),
+    (data.bidang || []).join(', '),
+    ringkasanBuku || '-',
+    (data.layanan || []).join(', '),
+    (data.fasilitas || []).join(', '),
+    data.jamBukaSesuai || '-',
+    data.usulanJamBuka || '-',
+    data.kritikSaran || '-'
+  ]);
+
+  if (daftarBuku.length > 0) {
+    daftarBuku.forEach(function(b) {
+      if (b.judul) {
+        sheetBuku.appendRow([
+          data.tanggal || new Date().toLocaleDateString('id-ID'),
+          b.judul,
+          b.pengarang || '-',
+          b.penerbit || '-',
+          b.ket || '-',
+          data.nama || 'Anonim',
+          data.status || '-'
+        ]);
+      }
+    });
+  }
+}
+
+function doGet(e) {
+  return ContentService
+    .createTextOutput(JSON.stringify({ status: 'active', service: 'Webhook Survei Kebutuhan Pemustaka' }))
+    .setMimeType(ContentService.MimeType.JSON);
+}`;
+
+        // --- STATE APLIKASI ---
+        const STORAGE_KEY_DATA = 'perpustakaan_survei_data_v1';
+        const STORAGE_KEY_SETTINGS = 'perpustakaan_survei_settings_v1';
+        const SESSION_ADMIN_KEY = 'perpustakaan_admin_logged_in';
+
+        let isAdminMode = false;
+        let surveyResponses = [];
+        let librarySettings = {
+            name: "Perpustakaan MAN Tana Toraja",
+            address: "Jl. Poros Makale - Rantepao, Kab. Tana Toraja, Sulawesi Selatan",
+            adminPin: "1234",
+            webhookUrl: "",
+            logoDataUrl: "",
+            logoFileName: ""
+        };
+
+        let chartKoleksiInstance = null;
+        let chartBidangInstance = null;
+
+        // --- INISIALISASI SAAT HALAMAN DIMUAT ---
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('footerYear').textContent = new Date().getFullYear();
+            
+            renderCheckboxOptions();
+            addBookRow(); // Tambah 1 baris awal usulan buku
+            
+            loadSettings();
+            checkUrlWebhookParam();
+            loadSurveyData();
+            
+            // Cek apakah sesi admin masih aktif di tab browser ini (default false untuk pemustaka)
+            isAdminMode = sessionStorage.getItem(SESSION_ADMIN_KEY) === 'true';
+            updateAuthUI();
+            
+            // Event Listeners
+            document.getElementById('surveyForm').addEventListener('submit', handleSurveySubmit);
+            document.getElementById('settingsForm').addEventListener('submit', handleSettingsSubmit);
+            document.getElementById('gsheetForm').addEventListener('submit', handleGsheetSubmit);
+            document.getElementById('adminLoginForm').addEventListener('submit', handleAdminLogin);
+        });
+
+        // --- RENDER OPSI CHECKBOX & BARIS USULAN BUKU DINAMIS ---
+        function renderCheckboxOptions() {
+            const createCheckboxes = (containerId, name, items) => {
+                const container = document.getElementById(containerId);
+                if (!container) return;
+                container.innerHTML = items.map(item => `
+                    <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer transition select-none">
+                        <input type="checkbox" name="${name}" value="${escapeHTML(item)}" class="mt-0.5 w-4 h-4 rounded text-brand-600 focus:ring-brand-500 border-slate-300">
+                        <span class="text-xs sm:text-sm font-medium text-slate-700 leading-snug">${escapeHTML(item)}</span>
+                    </label>
+                `).join('');
+            };
+
+            createCheckboxes('koleksiCheckboxes', 'koleksi', OPSI_KOLEKSI);
+            createCheckboxes('bidangCheckboxes', 'bidang', OPSI_BIDANG);
+            createCheckboxes('layananCheckboxes', 'layanan', OPSI_LAYANAN);
+            createCheckboxes('fasilitasCheckboxes', 'fasilitas', OPSI_FASILITAS);
+        }
+
+        function addBookRow() {
+            const container = document.getElementById('bookProposalsContainer');
+            if (!container) return;
+
+            const rowDiv = document.createElement('div');
+            rowDiv.className = 'book-row grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm items-center';
+            rowDiv.innerHTML = `
+                <div class="sm:col-span-4">
+                    <input type="text" placeholder="Judul Buku / Jurnal *" class="book-judul w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none text-xs sm:text-sm">
+                </div>
+                <div class="sm:col-span-3">
+                    <input type="text" placeholder="Pengarang" class="book-pengarang w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none text-xs sm:text-sm">
+                </div>
+                <div class="sm:col-span-2">
+                    <input type="text" placeholder="Penerbit / Thn" class="book-penerbit w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none text-xs sm:text-sm">
+                </div>
+                <div class="sm:col-span-2">
+                    <input type="text" placeholder="Keterangan" class="book-ket w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none text-xs sm:text-sm">
+                </div>
+                <div class="sm:col-span-1 flex justify-end">
+                    <button type="button" onclick="removeBookRow(this)" title="Hapus baris" class="p-2 text-rose-500 hover:bg-rose-50 rounded-lg transition">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </div>
+            `;
+            container.appendChild(rowDiv);
+        }
+
+        function removeBookRow(btn) {
+            const container = document.getElementById('bookProposalsContainer');
+            const rows = container.querySelectorAll('.book-row');
+            if (rows.length > 1) {
+                btn.closest('.book-row').remove();
+            } else {
+                // Jika tinggal 1 baris, cukup kosongkan isinya
+                const row = rows[0];
+                row.querySelectorAll('input').forEach(inp => inp.value = '');
+            }
+        }
+
+        function saveSurveyData() {
+            localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(surveyResponses));
+            updateHeaderCounts();
+        }
+
+        function updateHeaderCounts() {
+            const count = surveyResponses.length;
+            const headerEl = document.getElementById('headerTotalResponden');
+            const badgeEl = document.getElementById('badgeCount');
+            if (headerEl) headerEl.textContent = count;
+            if (badgeEl) badgeEl.textContent = count;
+        }
+
+        // --- CEK PARAMETER URL ?webhook=... UNTUK AUTO-SYNC PERANGKAT PEMUSTAKA ---
+        function checkUrlWebhookParam() {
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const webhookParam = params.get('webhook');
+                if (webhookParam && webhookParam.startsWith('http')) {
+                    librarySettings.webhookUrl = webhookParam.trim();
+                    localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(librarySettings));
+                    applySettingsToUI();
+                }
+            } catch (e) {
+                console.warn('Tidak dapat membaca parameter URL:', e);
+            }
+        }
+
+        // --- SISTEM LOGIN & MODE ADMIN VS MODE PEMUSTAKA ---
+        function openLoginModal() {
+            document.getElementById('adminPinInput').value = '';
+            document.getElementById('loginErrorMsg').classList.add('hidden');
+            const modal = document.getElementById('loginAdminModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => document.getElementById('adminPinInput').focus(), 100);
+        }
+
+        function handleAdminLogin(e) {
+            e.preventDefault();
+            const enteredPin = document.getElementById('adminPinInput').value.trim();
+            const validPin = librarySettings.adminPin || '1234';
+
+            if (enteredPin === validPin) {
+                isAdminMode = true;
+                sessionStorage.setItem(SESSION_ADMIN_KEY, 'true');
+                closeModal('loginAdminModal');
+                updateAuthUI();
+                switchTab('dashboard'); // Langsung arahkan admin ke rekap data
+                showToast('Berhasil masuk ke Mode Administrator!');
+            } else {
+                document.getElementById('loginErrorMsg').classList.remove('hidden');
+                document.getElementById('adminPinInput').value = '';
+                document.getElementById('adminPinInput').focus();
+            }
+        }
+
+        function logoutAdmin() {
+            isAdminMode = false;
+            sessionStorage.removeItem(SESSION_ADMIN_KEY);
+            updateAuthUI();
+            switchTab('form'); // Kembalikan tampilan ke formulir bersih untuk pemustaka
+            showToast('Anda telah keluar dari Mode Admin.', 'info');
+        }
+
+        function updateAuthUI() {
+            const patronAction = document.getElementById('patronHeaderAction');
+            const adminStatus = document.getElementById('adminHeaderStatus');
+            const adminNavBar = document.getElementById('adminNavBar');
+            const btnViewRecapModal = document.getElementById('btnViewRecapFromModal');
+
+            if (isAdminMode) {
+                patronAction.classList.add('hidden');
+                adminStatus.classList.remove('hidden');
+                adminStatus.classList.add('flex');
+                adminNavBar.classList.remove('hidden');
+                btnViewRecapModal.classList.remove('hidden');
+            } else {
+                patronAction.classList.remove('hidden');
+                adminStatus.classList.add('hidden');
+                adminStatus.classList.remove('flex');
+                adminNavBar.classList.add('hidden');
+                btnViewRecapModal.classList.add('hidden');
+                
+                // Pastikan hanya tab formulir yang terlihat saat mode pemustaka
+                document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+                document.getElementById('tab-form').classList.remove('hidden');
+            }
+        }
+        // --- TOGGLE INPUT USULAN JAM BUKA & STATUS LAINNYA ---
+        function toggleUsulanJamBuka() {
+            const val = document.querySelector('input[name="jamBukaSesuai"]:checked').value;
+            const wrapper = document.getElementById('usulanJamBukaWrapper');
+            if (val === 'Tidak') {
+                wrapper.classList.remove('hidden');
+                document.getElementById('usulanJamBuka').focus();
+            } else {
+                wrapper.classList.add('hidden');
+            }
+        }
+
+        function toggleLainnyaStatus() {
+            const statusVal = document.getElementById('status').value;
+            const wrapper = document.getElementById('statusLainnyaWrapper');
+            if (statusVal === 'Lainnya') {
+                wrapper.classList.remove('hidden');
+                document.getElementById('statusLainnyaInput').focus();
+            } else {
+                wrapper.classList.add('hidden');
+            }
+        }
+
+        // --- NAVIGASI TAB (HANYA UNTUK ADMIN) ---
+        function switchTab(tabName) {
+            if (!isAdminMode && tabName !== 'form') {
+                openLoginModal();
+                return;
+            }
+
+            // Sembunyikan semua tab
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            
+            // Reset style tombol navigasi
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-white', 'text-ocean-900', 'shadow-sm');
+                btn.classList.add('text-slate-200', 'hover:bg-white/10', 'hover:text-white');
+            });
+
+            // Aktifkan tab terpilih
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('text-slate-200', 'hover:bg-white/10', 'hover:text-white');
+                activeBtn.classList.add('bg-white', 'text-ocean-900', 'shadow-sm');
+            }
+
+            // Render ulang dashboard jika tab dashboard dibuka
+            if (tabName === 'dashboard') {
+                renderDashboard();
+            }
+        }
+
+        // --- PENGATURAN PERPUSTAKAAN & GOOGLE SHEETS ---
+        function loadSettings() {
+            const saved = localStorage.getItem(STORAGE_KEY_SETTINGS);
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    librarySettings = { ...librarySettings, ...parsed };
+                } catch (e) {
+                    console.error("Gagal memuat pengaturan:", e);
+                }
+            }
+            applySettingsToUI();
+        }
+
+        function applySettingsToUI() {
+            document.getElementById('headerLibName').textContent = librarySettings.name;
+            document.getElementById('headerLibAddress').textContent = librarySettings.address;
+            document.getElementById('printLibName').textContent = librarySettings.name;
+            document.getElementById('printLibAddress').textContent = librarySettings.address;
+            document.getElementById('footerLibName').textContent = librarySettings.name;
+            
+            document.getElementById('settingLibName').value = librarySettings.name;
+            document.getElementById('settingLibAddress').value = librarySettings.address;
+            document.getElementById('settingAdminPin').value = librarySettings.adminPin || '1234';
+            document.getElementById('gsheetWebhookUrl').value = librarySettings.webhookUrl || '';
+
+            renderLibraryLogoUI();
+            updateGoogleSheetStatusUI();
+        }
+
+        function renderLibraryLogoUI() {
+            const logoUrl = (librarySettings.logoDataUrl || '').trim();
+            const hasCustomLogo = Boolean(logoUrl);
+
+            const headerIcon = document.getElementById('headerDefaultIcon');
+            const headerImg = document.getElementById('headerCustomLogo');
+            const headerBox = document.getElementById('headerLogoBox');
+
+            const printBox = document.getElementById('printLogoBox');
+            const printImg = document.getElementById('printCustomLogo');
+
+            const settingsIcon = document.getElementById('settingsDefaultIcon');
+            const settingsImg = document.getElementById('settingsCustomLogo');
+            const resetBtn = document.getElementById('btnResetLogo');
+            const fileInfo = document.getElementById('logoFileInfo');
+
+            if (hasCustomLogo) {
+                headerIcon.classList.add('hidden');
+                headerImg.src = logoUrl;
+                headerImg.classList.remove('hidden');
+                headerBox.classList.remove('p-3.5');
+                headerBox.classList.add('p-1.5', 'bg-white');
+
+                printImg.src = logoUrl;
+                printBox.classList.remove('hidden');
+
+                settingsIcon.classList.add('hidden');
+                settingsImg.src = logoUrl;
+                settingsImg.classList.remove('hidden');
+                resetBtn.classList.remove('hidden');
+                resetBtn.classList.add('inline-flex');
+                fileInfo.textContent = librarySettings.logoFileName
+                    ? `Logo aktif: ${librarySettings.logoFileName}`
+                    : 'Logo kustom perpustakaan aktif.';
+            } else {
+                headerImg.src = '';
+                headerImg.classList.add('hidden');
+                headerIcon.classList.remove('hidden');
+                headerBox.classList.remove('p-1.5', 'bg-white');
+                headerBox.classList.add('p-3.5');
+
+                printImg.src = '';
+                printBox.classList.add('hidden');
+
+                settingsImg.src = '';
+                settingsImg.classList.add('hidden');
+                settingsIcon.classList.remove('hidden');
+                resetBtn.classList.add('hidden');
+                resetBtn.classList.remove('inline-flex');
+                fileInfo.textContent = 'Belum ada logo khusus diunggah. Menggunakan ikon bawaan perpustakaan.';
+            }
+        }
+
+        function handleLogoUpload(event) {
+            const input = event.target;
+            const file = input.files && input.files[0];
+            if (!file) return;
+
+            const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/svg+xml', 'image/webp'];
+            if (!allowedTypes.includes(file.type)) {
+                showToast('Format file tidak didukung. Gunakan PNG, JPG, SVG, atau WebP.', 'error');
+                input.value = '';
+                return;
+            }
+
+            const maxSizeBytes = 1024 * 1024; // Maksimal 1 MB
+            if (file.size > maxSizeBytes) {
+                showToast('Ukuran file logo melebihi batas maksimal 1 MB.', 'error');
+                input.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(loadEvent) {
+                try {
+                    const dataUrl = loadEvent.target.result;
+                    librarySettings.logoDataUrl = dataUrl;
+                    librarySettings.logoFileName = file.name;
+                    localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(librarySettings));
+                    renderLibraryLogoUI();
+                    showToast('Logo perpustakaan berhasil diunggah dan dipasang!');
+                } catch (err) {
+                    console.error('Gagal menyimpan logo ke localStorage:', err);
+                    showToast('Gagal menyimpan logo (kapasitas penyimpanan lokal penuh).', 'error');
+                }
+            };
+            reader.onerror = function() {
+                showToast('Gagal membaca file gambar logo.', 'error');
+            };
+            reader.readAsDataURL(file);
+            input.value = '';
+        }
+
+        function resetLibraryLogo() {
+            librarySettings.logoDataUrl = '';
+            librarySettings.logoFileName = '';
+            localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(librarySettings));
+            renderLibraryLogoUI();
+            showToast('Logo dikembalikan ke ikon bawaan perpustakaan.', 'info');
+        }
+
+        function updateGoogleSheetStatusUI() {
+            const hasWebhook = Boolean(librarySettings.webhookUrl && librarySettings.webhookUrl.trim().startsWith('http'));
+            const pill = document.getElementById('gsheetStatusPill');
+            const cloudBadge = document.getElementById('cloudSyncBadge');
+            const shareInput = document.getElementById('shareablePatronUrl');
+
+            // Update URL Siap Bagikan
+            const baseUrl = window.location.href.split('?')[0];
+            shareInput.value = hasWebhook 
+                ? `${baseUrl}?webhook=${encodeURIComponent(librarySettings.webhookUrl.trim())}`
+                : baseUrl;
+
+            if (hasWebhook) {
+                pill.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/25 text-emerald-100 border border-emerald-300/40 self-start sm:self-center';
+                pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span><span>Terhubung ke Google Sheets</span>`;
+                cloudBadge.classList.remove('hidden');
+                cloudBadge.classList.add('inline-flex');
+            } else {
+                pill.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-300/30 self-start sm:self-center';
+                pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-300"></span><span>Belum Dikonfigurasi (Lokal)</span>`;
+                cloudBadge.classList.add('hidden');
+                cloudBadge.classList.remove('inline-flex');
+            }
+        }
+
+        function handleSettingsSubmit(e) {
+            e.preventDefault();
+            const newName = document.getElementById('settingLibName').value.trim();
+            const newAddress = document.getElementById('settingLibAddress').value.trim();
+            const newPin = document.getElementById('settingAdminPin').value.trim();
+            
+            if (!newName) return;
+            if (!/^[0-9]{4,8}$/.test(newPin)) {
+                showToast('PIN Admin harus berupa 4 hingga 8 digit angka.', 'error');
+                return;
+            }
+
+            librarySettings.name = newName;
+            librarySettings.address = newAddress;
+            librarySettings.adminPin = newPin;
+
+            localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(librarySettings));
+            applySettingsToUI();
+            showToast('Identitas perpustakaan & PIN Admin berhasil diperbarui!');
+        }
+
+        function handleGsheetSubmit(e) {
+            e.preventDefault();
+            const url = document.getElementById('gsheetWebhookUrl').value.trim();
+            if (url && !url.startsWith('https://script.google.com/')) {
+                showToast('Pastikan URL diawali dengan https://script.google.com/...', 'error');
+                return;
+            }
+
+            librarySettings.webhookUrl = url;
+            localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(librarySettings));
+            applySettingsToUI();
+            showToast(url ? 'Koneksi Google Spreadsheet berhasil disimpan!' : 'Koneksi Google Spreadsheet dinonaktifkan.');
+        }
+
+        // --- KIRIM DATA KE GOOGLE SPREADSHEET (WEBHOOK) ---
+        async function sendPayloadToGoogleSheets(payload) {
+            const url = (librarySettings.webhookUrl || '').trim();
+            if (!url) return { sent: false };
+
+            try {
+                // Menggunakan text/plain + no-cors agar kompatibel penuh dengan Google Apps Script Web App tanpa error CORS preflight
+                await fetch(url, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: {
+                        'Content-Type': 'text/plain;charset=utf-8'
+                    },
+                    body: JSON.stringify(payload)
+                });
+                return { sent: true };
+            } catch (err) {
+                console.error('Gagal mengirim ke Google Sheets:', err);
+                return { sent: false, error: err };
+            }
+        }
+
+        async function testGoogleSheetConnection() {
+            const url = document.getElementById('gsheetWebhookUrl').value.trim();
+            if (!url) {
+                showToast('Masukkan URL Web App Google Apps Script terlebih dahulu.', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('btnTestGsheet');
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Mengirim Tes...`;
+
+            const testPayload = {
+                id: 'TES-' + Date.now(),
+                tanggal: new Date().toLocaleString('id-ID'),
+                nama: 'Uji Coba Koneksi Admin',
+                nomorIdentitas: 'ADMIN-TEST',
+                jenisKelamin: 'Laki-laki',
+                status: 'Pengelola Perpustakaan',
+                frekuensi: 'Setiap hari',
+                koleksi: ['Buku Teks / Pelajaran', 'Koleksi Digital (E-Book / E-Journal)'],
+                bidang: ['Teknologi, Komputer & Pemrograman'],
+                usulanBuku: [{ judul: 'Tes Koneksi Google Spreadsheet', pengarang: 'Sistem Survei', penerbit: '2026', ket: 'Baris uji coba' }],
+                layanan: ['Akses E-Resources / E-Book dari Rumah'],
+                fasilitas: ['Koneksi Internet / Wi-Fi Lebih Cepat'],
+                jamBukaSesuai: 'Ya',
+                usulanJamBuka: '',
+                kritikSaran: 'Pengujian integrasi webhook Google Sheets berhasil!'
+            };
+
+            librarySettings.webhookUrl = url;
+            localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(librarySettings));
+            applySettingsToUI();
+
+            const res = await sendPayloadToGoogleSheets(testPayload);
+            btn.disabled = false;
+            btn.innerHTML = originalHTML;
+
+            if (res.sent) {
+                showToast('Data tes terkirim! Silakan periksa tab Data_Respon di Google Spreadsheet Anda.');
+            } else {
+                showToast('Gagal menghubungi URL Google Script. Periksa kembali koneksi internet & URL.', 'error');
+            }
+        }
+
+        function copyAppsScriptCode() {
+            copyTextToClipboard(GOOGLE_APPS_SCRIPT_CODE, 'Kode Google Apps Script berhasil disalin ke clipboard!');
+        }
+
+        function copyShareableLink() {
+            const urlText = document.getElementById('shareablePatronUrl').value;
+            copyTextToClipboard(urlText, 'Tautan siap pakai berhasil disalin!');
+        }
+
+        function copyTextToClipboard(text, successMsg) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg);
+            } catch (err) {
+                showToast('Gagal menyalin otomatis. Silakan salin secara manual.', 'error');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // --- PENYIMPANAN & VALIDASI DATA SURVEI ---
+        function loadSurveyData() {
+            const saved = localStorage.getItem(STORAGE_KEY_DATA);
+            if (saved !== null) {
+                try {
+                    surveyResponses = JSON.parse(saved);
+                } catch (e) {
+                    surveyResponses = [];
+                }
+            } else {
+                // Mulai dengan array kosong agar data bersih (Admin dapat menambah data simulasi di tab Pengaturan jika perlu)
+                surveyResponses = [];
+                localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(surveyResponses));
+            }
+            updateHeaderCounts();
+        }
+        async function handleSurveySubmit(e) {
+            e.preventDefault();
+
+            // Validasi input wajib
+            let status = document.getElementById('status').value;
+            const statusLainnya = document.getElementById('statusLainnyaInput').value.trim();
+            const frekuensiEl = document.querySelector('input[name="frekuensi"]:checked');
+            
+            let isValid = true;
+
+            if (!status) {
+                document.getElementById('error-status').classList.remove('hidden');
+                document.getElementById('status').classList.add('border-rose-500');
+                isValid = false;
+            } else {
+                document.getElementById('error-status').classList.add('hidden');
+                document.getElementById('status').classList.remove('border-rose-500');
+                if (status === 'Lainnya' && statusLainnya) {
+                    status = `Lainnya (${statusLainnya})`;
+                }
+            }
+
+            if (!frekuensiEl) {
+                document.getElementById('error-frekuensi').classList.remove('hidden');
+                isValid = false;
+            } else {
+                document.getElementById('error-frekuensi').classList.add('hidden');
+            }
+
+            if (!isValid) {
+                showToast('Mohon lengkapi kolom wajib bertanda bintang (*)', 'error');
+                document.getElementById('tab-form').scrollIntoView({ behavior: 'smooth' });
+                return;
+            }
+
+            const submitBtn = document.getElementById('submitSurveyBtn');
+            const origBtnHTML = submitBtn.innerHTML;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>Mengirim Jawaban...</span>`;
+
+            // Ambil data usulan buku (yang judulnya diisi)
+            const usulanBuku = [];
+            document.querySelectorAll('#bookProposalsContainer .book-row').forEach(row => {
+                const judul = row.querySelector('.book-judul').value.trim();
+                const pengarang = row.querySelector('.book-pengarang').value.trim();
+                const penerbit = row.querySelector('.book-penerbit').value.trim();
+                const ket = row.querySelector('.book-ket').value.trim();
+                if (judul) {
+                    usulanBuku.push({ judul, pengarang, penerbit, ket });
+                }
+            });
+
+            // Helper ambil checkbox tercentang
+            const getCheckedValues = (name) => Array.from(document.querySelectorAll(`input[name="${name}"]:checked`)).map(cb => cb.value);
+
+            const koleksiList = getCheckedValues('koleksi');
+            const koleksiLain = document.getElementById('koleksiLainnya').value.trim();
+            if (koleksiLain) koleksiList.push(`Lainnya: ${koleksiLain}`);
+
+            const bidangList = getCheckedValues('bidang');
+            const bidangLain = document.getElementById('bidangLainnya').value.trim();
+            if (bidangLain) bidangList.push(`Lainnya: ${bidangLain}`);
+
+            const namaInput = document.getElementById('nama').value.trim();
+            const jamBukaSesuai = document.querySelector('input[name="jamBukaSesuai"]:checked').value;
+
+            const newEntry = {
+                id: 'SRV-' + Date.now(),
+                tanggal: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+                timestamp: Date.now(),
+                nama: namaInput || 'Anonim (Pemustaka)',
+                nomorIdentitas: document.getElementById('nomorIdentitas').value.trim() || '-',
+                jenisKelamin: document.querySelector('input[name="jenisKelamin"]:checked').value,
+                status: status,
+                frekuensi: frekuensiEl.value,
+                koleksi: koleksiList,
+                bidang: bidangList,
+                usulanBuku: usulanBuku,
+                layanan: getCheckedValues('layanan'),
+                fasilitas: getCheckedValues('fasilitas'),
+                jamBukaSesuai: jamBukaSesuai,
+                usulanJamBuka: jamBukaSesuai === 'Tidak' ? document.getElementById('usulanJamBuka').value.trim() : '',
+                kritikSaran: document.getElementById('kritikSaran').value.trim()
+            };
+
+            // 1. Simpan ke cadangan lokal perangkat
+            surveyResponses.unshift(newEntry);
+            saveSurveyData();
+
+            // 2. Kirim ke Google Spreadsheet jika URL Web App sudah diatur
+            const syncResult = await sendPayloadToGoogleSheets(newEntry);
+
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = origBtnHTML;
+
+            resetForm(false);
+            
+            // Tampilkan badge sinkronisasi Google Sheets di modal jika aktif
+            const gsheetModalBadge = document.getElementById('gsheetSyncBadgeModal');
+            if (syncResult.sent) {
+                gsheetModalBadge.classList.remove('hidden');
+                gsheetModalBadge.classList.add('inline-flex');
+            } else {
+                gsheetModalBadge.classList.add('hidden');
+                gsheetModalBadge.classList.remove('inline-flex');
+            }
+
+            // Tampilkan modal sukses
+            const modal = document.getElementById('successModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function resetForm(showNotification = true) {
+            document.getElementById('surveyForm').reset();
+            document.getElementById('error-status').classList.add('hidden');
+            document.getElementById('error-frekuensi').classList.add('hidden');
+            document.getElementById('status').classList.remove('border-rose-500');
+            document.getElementById('statusLainnyaWrapper').classList.add('hidden');
+            document.getElementById('usulanJamBukaWrapper').classList.add('hidden');
+            
+            // Reset baris buku menjadi 1 baris kosong
+            const container = document.getElementById('bookProposalsContainer');
+            container.innerHTML = '';
+            addBookRow();
+
+            if (showNotification) {
+                showToast('Formulir telah dibersihkan.');
+            }
+        }
+
+        // --- DATA CONTOH (DUMMY DATA) REALISTIS ---
+        function loadDummyData(notify = true) {
+            const sampleData = [
+                {
+                    id: 'SRV-1001',
+                    tanggal: '05 Des 2026',
+                    timestamp: 1733380000000,
+                    nama: 'Andi Muh. Farhan',
+                    nomorIdentitas: '20261012',
+                    jenisKelamin: 'Laki-laki',
+                    status: 'Kelas XI-2',
+                    frekuensi: '2–3 kali seminggu',
+                    koleksi: ['Buku Teks / Pelajaran', 'Buku Fiksi (Novel, Cerpen, Komik)', 'Koleksi Digital (E-Book / E-Journal)'],
+                    bidang: ['Sains, Matematika & IPA', 'Teknologi, Komputer & Pemrograman'],
+                    usulanBuku: [
+                        { judul: 'Algoritma & Pemrograman Python untuk Pelajar', pengarang: 'Rinaldi Munir', penerbit: 'Informatika / 2025', ket: 'Persiapan Olimpiade OSN Komputer' },
+                        { judul: 'Pulang', pengarang: 'Tere Liye', penerbit: 'Sabak Grip / 2024', ket: 'Koleksi bacaan sastra remaja' }
+                    ],
+                    layanan: ['Sirkulasi (Peminjaman & Pengembalian Cepat)', 'Akses E-Resources / E-Book dari Rumah'],
+                    fasilitas: ['Koneksi Internet / Wi-Fi Lebih Cepat', 'Stopkontak Listrik di Meja Baca'],
+                    jamBukaSesuai: 'Tidak',
+                    usulanJamBuka: 'Mohon buka sampai pukul 16.30 WITA saat jam ekstrakurikuler',
+                    kritikSaran: 'Koleksi buku persiapan SNBT/UTBK terbaru sangat membantu jika ditambah lagi tahun ini.'
+                },
+                {
+                    id: 'SRV-1002',
+                    tanggal: '06 Des 2026',
+                    timestamp: 1733466400000,
+                    nama: 'Sitti Rahmawati, S.Pd., M.Pd.',
+                    nomorIdentitas: '198704122015032004',
+                    jenisKelamin: 'Perempuan',
+                    status: 'Guru / Pegawai',
+                    frekuensi: 'Seminggu sekali',
+                    koleksi: ['Buku Teks / Pelajaran', 'Jurnal Ilmiah / Majalah / Koran', 'Koleksi Referensi (Kamus, Ensiklopedia)'],
+                    bidang: ['Agama Islam & Filsafat', 'Bahasa & Sastra (Indonesia/Arab/Inggris)'],
+                    usulanBuku: [
+                        { judul: 'Metodologi Penelitian Tindakan Kelas (PTK) Kurikulum Merdeka', pengarang: 'Prof. Dr. Sugiyono', penerbit: 'Alfabeta / 2025', ket: 'Referensi karya ilmiah guru' }
+                    ],
+                    layanan: ['Layanan Referensi & Penelusuran Informasi', 'Pelatihan Literasi Informasi & Karya Ilmiah'],
+                    fasilitas: ['Ruang Baca yang Tenang & Nyaman', 'Pendingin Ruangan (AC) & Pencahayaan'],
+                    jamBukaSesuai: 'Ya',
+                    usulanJamBuka: '',
+                    kritikSaran: 'Pelayanan pustakawan sudah sangat ramah. Mohon katalog OPAC bisa diakses lewat HP.'
+                },
+                {
+                    id: 'SRV-1003',
+                    tanggal: '07 Des 2026',
+                    timestamp: 1733552800000,
+                    nama: 'Yuliana Rante',
+                    nomorIdentitas: '20261088',
+                    jenisKelamin: 'Perempuan',
+                    status: 'Kelas X-1',
+                    frekuensi: 'Setiap hari',
+                    koleksi: ['Buku Fiksi (Novel, Cerpen, Komik)', 'Non-Fiksi Populer & Biografi'],
+                    bidang: ['Kesehatan, Psikologi & Pengembangan Diri', 'Seni, Budaya Lokal & Olahraga', 'Sejarah & Geografi'],
+                    usulanBuku: [
+                        { judul: 'Filosofi Teras', pengarang: 'Henry Manampiring', penerbit: 'Kompas / 2024', ket: 'Pengembangan diri & mental health' },
+                        { judul: 'Sejarah & Kebudayaan Toraja', pengarang: 'L.T. Tangdilintin', penerbit: 'Yalbu / 2023', ket: 'Referensi muatan lokal budaya' }
+                    ],
+                    layanan: ['Bedah Buku, Klub Baca & Diskusi Literasi', 'Sirkulasi (Peminjaman & Pengembalian Cepat)'],
+                    fasilitas: ['Pojok Baca Santai / Lesehan', 'Ruang Diskusi Kelompok (Co-working)'],
+                    jamBukaSesuai: 'Ya',
+                    usulanJamBuka: '',
+                    kritikSaran: 'Sangat suka pojok baca lesehan! Semoga diadakan lomba resensi buku antar kelas setiap semester.'
+                },
+                {
+                    id: 'SRV-1004',
+                    tanggal: '08 Des 2026',
+                    timestamp: 1733639200000,
+                    nama: 'Ahmad Fauzi',
+                    nomorIdentitas: '20250914',
+                    jenisKelamin: 'Laki-laki',
+                    status: 'Kelas XII-3',
+                    frekuensi: '2–3 kali seminggu',
+                    koleksi: ['Buku Teks / Pelajaran', 'Koleksi Digital (E-Book / E-Journal)'],
+                    bidang: ['Ekonomi, Bisnis & Kewirausahaan', 'Ilmu Sosial, Hukum & Politik'],
+                    usulanBuku: [
+                        { judul: 'Panduan Lengkap Olimpiade Sains Ekonomi', pengarang: 'Tim Olimpiade', penerbit: 'Erlangga / 2025', ket: 'Untuk pembinaan KSM/OSN' }
+                    ],
+                    layanan: ['Layanan Cetak, Fotokopi & Pindai (Scan)', 'Akses E-Resources / E-Book dari Rumah'],
+                    fasilitas: ['Komputer / OPAC (Katalog Online)', 'Koneksi Internet / Wi-Fi Lebih Cepat', 'Stopkontak Listrik di Meja Baca'],
+                    jamBukaSesuai: 'Tidak',
+                    usulanJamBuka: 'Buka pada hari Sabtu pagi untuk siswa yang belajar kelompok',
+                    kritikSaran: 'Wi-Fi perpustakaan mohon ditingkatkan kecepatannya saat jam istirahat karena banyak siswa yang mengakses.'
+                }
+            ];
+
+            if (notify) {
+                surveyResponses = [...sampleData, ...surveyResponses];
+                saveSurveyData();
+                renderDashboard();
+                showToast('4 data contoh berhasil ditambahkan!');
+            } else {
+                surveyResponses = sampleData;
+                localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(surveyResponses));
+            }
+        }
+
+        // --- RENDER DASHBOARD & ANALISIS DATA ---
+        function renderDashboard() {
+            const total = surveyResponses.length;
+            
+            // 1. Hitung Total Usulan Buku
+            let allBooks = [];
+            surveyResponses.forEach(res => {
+                if (res.usulanBuku && res.usulanBuku.length > 0) {
+                    res.usulanBuku.forEach(b => {
+                        allBooks.push({
+                            ...b,
+                            pengusul: res.nama,
+                            statusPengusul: res.status,
+                            tanggal: res.tanggal
+                        });
+                    });
+                }
+            });
+
+            // 2. Hitung Kategori Pemustaka Terbanyak
+            const statusCounts = {};
+            surveyResponses.forEach(res => {
+                statusCounts[res.status] = (statusCounts[res.status] || 0) + 1;
+            });
+            let topKategori = '-';
+            let maxCount = 0;
+            for (const [k, v] of Object.entries(statusCounts)) {
+                if (v > maxCount) {
+                    maxCount = v;
+                    topKategori = k;
+                }
+            }
+
+            // 3. Hitung Persentase Kesesuaian Jam Buka
+            const sesuaiCount = surveyResponses.filter(r => r.jamBukaSesuai === 'Ya').length;
+            const persenJamBuka = total > 0 ? Math.round((sesuaiCount / total) * 100) : 0;
+
+            // Update Kartu KPI
+            document.getElementById('statTotalResponden').textContent = total;
+            document.getElementById('statTotalBuku').textContent = allBooks.length;
+            document.getElementById('statTopKategori').textContent = topKategori;
+            document.getElementById('statJamBuka').textContent = `${persenJamBuka}%`;
+            document.getElementById('badgeBookCount').textContent = `${allBooks.length} Judul Diusulkan`;
+
+            // 4. Agregasi Frekuensi Checkbox
+            const countFrequency = (field, masterList) => {
+                const counts = {};
+                masterList.forEach(item => counts[item] = 0);
+                surveyResponses.forEach(res => {
+                    (res[field] || []).forEach(val => {
+                        counts[val] = (counts[val] || 0) + 1;
+                    });
+                });
+                return counts;
+            };
+
+            const koleksiCounts = countFrequency('koleksi', OPSI_KOLEKSI);
+            const bidangCounts = countFrequency('bidang', OPSI_BIDANG);
+            const fasilitasCounts = countFrequency('fasilitas', OPSI_FASILITAS);
+            const layananCounts = countFrequency('layanan', OPSI_LAYANAN);
+
+            // Render Chart.js
+            renderCharts(koleksiCounts, bidangCounts);
+
+            // Render Progress Bars (Fasilitas & Layanan)
+            renderProgressBars('fasilitasBars', fasilitasCounts, total, 'bg-amber-500');
+            renderProgressBars('layananBars', layananCounts, total, 'bg-purple-600');
+
+            // Render Tabel Usulan Buku
+            renderBookTable(allBooks);
+
+            // Render Daftar Kritik & Saran
+            renderKritikSaran();
+        }
+
+        function renderCharts(koleksiCounts, bidangCounts) {
+            // Hancurkan instance lama jika ada agar tidak tumpang tindih
+            if (chartKoleksiInstance) chartKoleksiInstance.destroy();
+            if (chartBidangInstance) chartBidangInstance.destroy();
+
+            // Sort data tertinggi ke terendah
+            const sortedKoleksi = Object.entries(koleksiCounts).sort((a, b) => b[1] - a[1]);
+            const sortedBidang = Object.entries(bidangCounts).sort((a, b) => b[1] - a[1]);
+
+            const ctxKoleksi = document.getElementById('chartKoleksi').getContext('2d');
+            chartKoleksiInstance = new Chart(ctxKoleksi, {
+                type: 'bar',
+                data: {
+                    labels: sortedKoleksi.map(i => i[0].length > 26 ? i[0].substring(0, 26) + '...' : i[0]),
+                    datasets: [{
+                        label: 'Jumlah Pemilih',
+                        data: sortedKoleksi.map(i => i[1]),
+                        backgroundColor: '#10b981',
+                        borderRadius: 6,
+                        barThickness: 18
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                title: (ctx) => sortedKoleksi[ctx[0].dataIndex][0]
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { beginAtZero: true, ticks: { precision: 0 } },
+                        y: { ticks: { font: { size: 11 } } }
+                    }
+                }
+            });
+
+            const ctxBidang = document.getElementById('chartBidang').getContext('2d');
+            chartBidangInstance = new Chart(ctxBidang, {
+                type: 'bar',
+                data: {
+                    labels: sortedBidang.map(i => i[0].length > 26 ? i[0].substring(0, 26) + '...' : i[0]),
+                    datasets: [{
+                        label: 'Jumlah Pemilih',
+                        data: sortedBidang.map(i => i[1]),
+                        backgroundColor: '#0284c7',
+                        borderRadius: 6,
+                        barThickness: 16
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                title: (ctx) => sortedBidang[ctx[0].dataIndex][0]
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { beginAtZero: true, ticks: { precision: 0 } },
+                        y: { ticks: { font: { size: 11 } } }
+                    }
+                }
+            });
+        }
+
+        function renderProgressBars(containerId, countsObj, totalResponden, barColorClass) {
+            const container = document.getElementById(containerId);
+            const sorted = Object.entries(countsObj).sort((a, b) => b[1] - a[1]);
+
+            if (totalResponden === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 italic">Belum ada data responden.</p>`;
+                return;
+            }
+
+            container.innerHTML = sorted.map(([label, count]) => {
+                const pct = Math.round((count / totalResponden) * 100);
+                return `
+                    <div>
+                        <div class="flex justify-between text-xs font-medium mb-1">
+                            <span class="text-slate-700">${label}</span>
+                            <span class="text-slate-900 font-bold">${count} <span class="text-slate-400 font-normal">(${pct}%)</span></span>
+                        </div>
+                        <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                            <div class="${barColorClass} h-2.5 rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderBookTable(allBooks) {
+            const tbody = document.getElementById('tableUsulanBuku');
+            if (allBooks.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="py-8 text-center text-slate-400 text-sm">
+                            <i class="fa-regular fa-folder-open text-2xl block mb-2"></i>
+                            Belum ada usulan judul buku baru dari pemustaka.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = allBooks.map((b, idx) => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="py-3 px-4 text-center font-semibold text-slate-500">${idx + 1}</td>
+                    <td class="py-3 px-4 font-bold text-slate-800">${escapeHTML(b.judul)}</td>
+                    <td class="py-3 px-4 text-slate-600">${escapeHTML(b.pengarang || '-')}</td>
+                    <td class="py-3 px-4 text-slate-600">${escapeHTML(b.penerbit || '-')}</td>
+                    <td class="py-3 px-4 text-slate-600 text-xs">${escapeHTML(b.ket || '-')}</td>
+                    <td class="py-3 px-4">
+                        <div class="font-semibold text-slate-800 text-xs">${escapeHTML(b.pengusul)}</div>
+                        <div class="text-[11px] text-slate-400">${escapeHTML(b.statusPengusul)} • ${b.tanggal}</div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function renderKritikSaran() {
+            const container = document.getElementById('kritikSaranList');
+            const withComments = surveyResponses.filter(r => r.kritikSaran || r.usulanJamBuka);
+
+            if (withComments.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-2 py-8 text-center text-slate-400 text-sm border border-dashed border-slate-200 rounded-xl">
+                        Belum ada catatan kritik, saran, atau usulan jam buka yang masuk.
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = withComments.map(r => `
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between gap-3">
+                    <div class="space-y-2">
+                        ${r.kritikSaran ? `<p class="text-sm text-slate-700 leading-relaxed">"${escapeHTML(r.kritikSaran)}"</p>` : ''}
+                        ${r.usulanJamBuka ? `
+                            <div class="inline-flex items-start gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-800">
+                                <i class="fa-solid fa-clock mt-0.5"></i>
+                                <span><strong>Usulan Jam Buka:</strong> ${escapeHTML(r.usulanJamBuka)}</span>
+                            </div>
+                        ` : ''}
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-200/70 text-xs text-slate-500">
+                        <span class="font-semibold text-slate-700">${escapeHTML(r.nama)} <span class="font-normal text-slate-400">(${escapeHTML(r.status)})</span></span>
+                        <span>${r.tanggal}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // --- EXPORT KE CSV / EXCEL ---
+        function exportToCSV() {
+            if (surveyResponses.length === 0) {
+                showToast('Tidak ada data survei untuk diekspor.', 'error');
+                return;
+            }
+            generateAndDownloadCSV(';', 'rekap_survei_pemustaka');
+            showToast('File CSV untuk Excel berhasil diunduh!');
+        }
+
+        // --- EXPORT KHUSUS GOOGLE SPREADSHEET (DARI DASHBOARD ADMIN) ---
+        function handleExportGoogleSheetsClick() {
+            if (surveyResponses.length === 0) {
+                showToast('Belum ada data survei untuk diekspor ke Google Spreadsheet.', 'error');
+                return;
+            }
+
+            const webhookUrl = (librarySettings.webhookUrl || '').trim();
+            document.getElementById('modalExportCount').textContent = surveyResponses.length;
+            document.getElementById('modalGsheetWebhookInput').value = webhookUrl;
+
+            // Jika webhook sudah terkonfigurasi, langsung kirim massal ke Google Sheets
+            if (webhookUrl && webhookUrl.startsWith('https://script.google.com/')) {
+                bulkSendToGoogleSheets(webhookUrl, 'btnDashboardExportGsheet');
+            } else {
+                // Buka modal pilihan cerdas (1-Klik Unduh & Buka Google Sheets atau tempel URL Apps Script)
+                const modal = document.getElementById('exportGsheetModal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        }
+
+        function downloadForGoogleSheets() {
+            if (surveyResponses.length === 0) {
+                showToast('Belum ada data survei untuk diunduh.', 'error');
+                return;
+            }
+            // Google Sheets membaca pemisah koma ',' dengan paling rapi saat impor
+            generateAndDownloadCSV(',', 'google_sheets_survei_pemustaka');
+            showToast('File CSV siap impor Google Sheets berhasil diunduh! Klik "Buka Google Sheets" lalu File > Impor.');
+        }
+
+        async function executeBulkExportFromModal() {
+            const urlInput = document.getElementById('modalGsheetWebhookInput').value.trim();
+            if (!urlInput || !urlInput.startsWith('https://script.google.com/')) {
+                showToast('Masukkan URL Web App Google Apps Script yang valid (https://script.google.com/...).', 'error');
+                return;
+            }
+
+            // Simpan URL agar tersimpan permanen
+            librarySettings.webhookUrl = urlInput;
+            localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(librarySettings));
+            applySettingsToUI();
+
+            const success = await bulkSendToGoogleSheets(urlInput, 'btnModalBulkSend');
+            if (success) {
+                closeModal('exportGsheetModal');
+            }
+        }
+
+        async function bulkSendToGoogleSheets(url, buttonId) {
+            const btn = document.getElementById(buttonId);
+            const originalHTML = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>Mengirim ${surveyResponses.length} Data...</span>`;
+            }
+
+            const bulkPayload = {
+                action: 'bulk_export',
+                libraryName: librarySettings.name,
+                exportedAt: new Date().toLocaleString('id-ID'),
+                items: surveyResponses
+            };
+
+            const res = await sendPayloadToGoogleSheets(bulkPayload);
+
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+            }
+
+            if (res.sent) {
+                showToast(`Berhasil mengirim ${surveyResponses.length} data survei ke Google Spreadsheet!`);
+                return true;
+            } else {
+                showToast('Gagal mengirim ke Google Spreadsheet. Periksa koneksi internet & URL Apps Script.', 'error');
+                return false;
+            }
+        }
+
+        function generateAndDownloadCSV(delimiter, filePrefix) {
+            const headers = [
+                'No',
+                'Tanggal',
+                'Nama Pemustaka',
+                'No Anggota/NIS/NIP',
+                'Jenis Kelamin',
+                'Status/Kategori',
+                'Frekuensi Kunjungan',
+                'Jenis Koleksi Dibutuhkan',
+                'Bidang Ilmu Dibutuhkan',
+                'Usulan Judul Buku Baru',
+                'Layanan Dibutuhkan',
+                'Fasilitas Prioritas',
+                'Jam Buka Sesuai',
+                'Usulan Jam Buka',
+                'Kritik & Saran'
+            ];
+
+            const rows = surveyResponses.map((r, index) => {
+                const bukuStr = (r.usulanBuku || []).map(b => 
+                    `${b.judul}${b.pengarang ? ' - ' + b.pengarang : ''}${b.penerbit ? ' (' + b.penerbit + ')' : ''}`
+                ).join(' | ');
+
+                const cleanCell = (val) => `"${String(val || '').replace(/"/g, '""').replace(/\n/g, ' ')}"`;
+
+                return [
+                    index + 1,
+                    cleanCell(r.tanggal),
+                    cleanCell(r.nama),
+                    cleanCell(r.nomorIdentitas),
+                    cleanCell(r.jenisKelamin),
+                    cleanCell(r.status),
+                    cleanCell(r.frekuensi),
+                    cleanCell((r.koleksi || []).join(', ')),
+                    cleanCell((r.bidang || []).join(', ')),
+                    cleanCell(bukuStr || '-'),
+                    cleanCell((r.layanan || []).join(', ')),
+                    cleanCell((r.fasilitas || []).join(', ')),
+                    cleanCell(r.jamBukaSesuai),
+                    cleanCell(r.usulanJamBuka || '-'),
+                    cleanCell(r.kritikSaran || '-')
+                ].join(delimiter);
+            });
+
+            // Tambahkan BOM UTF-8 agar karakter terbaca sempurna di Google Sheets & Excel
+            const csvContent = '\uFEFF' + [headers.join(delimiter), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            
+            const link = document.createElement('a');
+            const fileNameSlug = librarySettings.name.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+            link.setAttribute('href', url);
+            link.setAttribute('download', `${filePrefix}_${fileNameSlug}_${new Date().toISOString().slice(0,10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        // --- CETAK LAPORAN ---
+        function printReport() {
+            document.getElementById('printDate').textContent = new Date().toLocaleDateString('id-ID', {
+                weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+            });
+            window.print();
+        }
+
+        // --- MODAL & HAPUS DATA ---
+        function openConfirmModal() {
+            const modal = document.getElementById('confirmDeleteModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal(modalId) {
+            const modal = document.getElementById(modalId);
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function clearAllData() {
+            surveyResponses = [];
+            saveSurveyData();
+            renderDashboard();
+            closeModal('confirmDeleteModal');
+            showToast('Seluruh data survei telah dihapus.', 'info');
+        }
+
+        // --- UTILITAS TOAST & SANITASI ---
+        let toastTimeout;
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toastIcon');
+            const msg = document.getElementById('toastMessage');
+
+            msg.textContent = message;
+            icon.className = type === 'error' 
+                ? 'fa-solid fa-circle-exclamation text-rose-400' 
+                : type === 'info'
+                ? 'fa-solid fa-circle-info text-sky-400'
+                : 'fa-solid fa-circle-check text-emerald-400';
+
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 3500);
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
