@@ -6,3 +6,5 @@ Kumpulan game edukasi berbasis web yang dipublikasikan melalui GitHub Pages.
    - [Buka Game Misi Pustakawan Cilik](https://perpustakaanmantanatoraja-bot.github.io/perpustakaanmantanatoraja.github.io/misi-pustakawan-cilik.html)
 2. **Petualangan Pustakawan Perpustakaan MA Tana Toraja** — Game edukasi seputar kegiatan menjadi pustakawan.
    - [Buka Game Petualangan Pustakawan](https://perpustakaanmantanatoraja-bot.github.io/perpustakaanmantanatoraja.github.io/Petualangan-Pustakawan-Perpustakaan-MA-Tana-Toraja.html)
+2. **Formulir Kunjungan Perpustakaan MA Tana Toraja** — Formulir kunjungan Perpustakaan.
+   - [Buka Game Petualangan Pustakawan](https://perpustakaanmantanatoraja-bot.github.io/perpustakaanmantanatoraja.github.io/formulir_kunjungan_perpustakaan_digital.html)
