@@ -9,4 +9,4 @@ Kumpulan game edukasi berbasis web yang dipublikasikan melalui GitHub Pages.
 3. **Formulir Kunjungan Perpustakaan MA Tana Toraja** — Formulir kunjungan Perpustakaan.
    - [Buka Formulir Kunjungan Perpustakaan MAN Tana Toraja](https://perpustakaanmantanatoraja-bot.github.io/perpustakaanmantanatoraja.github.io/formulir_kunjungan_perpustakaan_digital.html)
 3. **Formulir Survei Kebutuhan Pemustaka** — Formulir Survei Kebutuhan Pemustaka.
-   - [Buka Formulir Survei Kebutuhan Pemustaka](https://perpustakaanmantanatoraja-bot.github.io/perpustakaanmantanatoraja.github.io/aplikasi_survei_kebutuhan_pemustaka.html) 
+   - [Buka Formulir Survei Kebutuhan Pemustaka](https://perpustakaanmantanatoraja-bot.github.io/perpustakaanmantanatoraja.github.io/formulir_kunjungan_perpustakaan_digital.html) 
